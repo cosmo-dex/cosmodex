@@ -39,39 +39,18 @@ export default function HeroSection() {
   const ctaRef = useRef<HTMLDivElement>(null);
 
   const rafRef = useRef<number>(0);
+  const isAnimatingRef = useRef(false);
+  const isVisibleRef = useRef(true);
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const rect = section.getBoundingClientRect();
-    // Normalise to -1..1 relative to section centre
-    mouseRef.current = {
-      x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
-      y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
-    };
-  }, []);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-    section.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => section.removeEventListener("mousemove", handleMouseMove);
-  }, [handleMouseMove]);
-
-  // RAF loop: lerp toward mouse position, apply transforms only when section is visible
-  useEffect(() => {
-    let isVisible = true;
-    const observer = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-    }, { threshold: 0 });
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
+  const startLoop = useCallback(() => {
+    if (isAnimatingRef.current || !isVisibleRef.current) return;
+    isAnimatingRef.current = true;
 
     const tick = () => {
-      rafRef.current = requestAnimationFrame(tick);
-      if (!isVisible) return;
+      if (!isVisibleRef.current) {
+        isAnimatingRef.current = false;
+        return;
+      }
 
       const target = mouseRef.current;
       const cur = currentRef.current;
@@ -101,9 +80,52 @@ export default function HeroSection() {
         descRef.current.style.transform = `translate(${x * 9}px, ${y * 7}px)`;
       if (ctaRef.current)
         ctaRef.current.style.transform = `translate(${x * 10}px, ${y * 8}px)`;
+
+      // Pause RAF loop once parallax settles to avoid idle 60fps main-thread work
+      if (Math.abs(target.x - cur.x) < 0.001 && Math.abs(target.y - cur.y) < 0.001) {
+        isAnimatingRef.current = false;
+        return;
+      }
+
+      rafRef.current = requestAnimationFrame(tick);
     };
 
     rafRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const rect = section.getBoundingClientRect();
+    // Normalise to -1..1 relative to section centre
+    mouseRef.current = {
+      x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
+      y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
+    };
+    startLoop();
+  }, [startLoop]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    section.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => section.removeEventListener("mousemove", handleMouseMove);
+  }, [handleMouseMove]);
+
+  // Pause RAF when section is off-screen
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisibleRef.current = entry.isIntersecting;
+      if (!entry.isIntersecting) {
+        cancelAnimationFrame(rafRef.current);
+        isAnimatingRef.current = false;
+      }
+    }, { threshold: 0 });
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
     return () => {
       cancelAnimationFrame(rafRef.current);
       observer.disconnect();
@@ -120,8 +142,6 @@ export default function HeroSection() {
         zIndex: 3,
         overflow: "hidden",
         background: "rgba(5,5,8,0.55)",
-        backdropFilter: "blur(4px)",
-        WebkitBackdropFilter: "blur(4px)",
       }}
     >
       {/* Ambient glow orbs — react to cursor (slowest layer) */}
@@ -171,10 +191,7 @@ export default function HeroSection() {
           pointerEvents: "none",
         }}
       >
-        <motion.div
-          initial={{ opacity: 0, y: 48 }}
-          animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 48 }}
-          transition={{ duration: 1.1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        <div
           style={{
             textAlign: "center",
             padding: "0 48px",
@@ -241,11 +258,8 @@ export default function HeroSection() {
           </motion.div>
 
           {/* ── Headline ── */}
-          <motion.h1
+          <h1
             ref={headlineRef}
-            initial={{ opacity: 0, y: 32 }}
-            animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 32 }}
-            transition={{ duration: 0.9, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
             style={{
               fontSize: "clamp(42px, 6.5vw, 80px)",
               fontWeight: 400,
@@ -263,14 +277,11 @@ export default function HeroSection() {
             Learn to Code.
             <br />
             Practice. Compete.
-          </motion.h1>
+          </h1>
 
           {/* ── Description ── */}
-          <motion.p
+          <p
             ref={descRef}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 20 }}
-            transition={{ duration: 0.9, delay: 0.70, ease: [0.16, 1, 0.3, 1] }}
             style={{
               fontSize: "clamp(16px, 2vw, 20px)",
               lineHeight: 1.7,
@@ -287,14 +298,11 @@ export default function HeroSection() {
             <span style={{ color: "rgba(240,230,255,0.8)" }}>
               one expedition at a time.
             </span>
-          </motion.p>
+          </p>
 
           {/* ── CTAs ── */}
-          <motion.div
+          <div
             ref={ctaRef}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 20 }}
-            transition={{ duration: 0.9, delay: 0.85, ease: [0.16, 1, 0.3, 1] }}
             style={{
               display: "flex",
               gap: "14px",
@@ -322,7 +330,7 @@ export default function HeroSection() {
                 Get Started
               </span>
             </a>
-          </motion.div>
+          </div>
 
           {/* ── Subtle trust line ── */}
           <motion.p
@@ -340,7 +348,7 @@ export default function HeroSection() {
           >
             {/* Free to start · No credit card · Join thousands of learners */}
           </motion.p>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

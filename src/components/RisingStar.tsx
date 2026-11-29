@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+'use client';
+
+import { useEffect, useRef } from 'react';
 
 interface RisingStarsProps {
   size?: number;
@@ -7,54 +9,130 @@ interface RisingStarsProps {
   speed?: number;
 }
 
+interface Star {
+  x: number;
+  y: number;
+  radius: number;
+  speedY: number;
+  opacity: number;
+}
+
+/**
+ * Lightweight canvas-based rising starfield replacing the heavy 3,500+ CSS
+ * box-shadow implementation. Pauses automatically when off-screen or hidden.
+ */
 export default function RisingStars({
   size = 1024,
-  width = 3840,
-  height = 3840,
-  speed = 2.2
+  speed = 2.2,
 }: RisingStarsProps) {
-  const [stars, setStars] = useState<{ small: string; medium: string; large: string } | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const random = (max: number) => Math.floor(Math.random() * max);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
 
-    const generateStars = (count: number) => {
-      return Array.from({ length: count }, () => {
-        // Need two copies of each star exactly `height` apart for seamless scrolling
-        return `${random(width)}px ${random(height)}px #FFF, ${random(width)}px ${random(height) + height}px #FFF`;
-      }).join(',');
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Cap particle count to keep GPU/CPU overhead minimal while preserving visual density
+    const count = Math.min(90, Math.max(30, Math.round(size / 14)));
+    let w = canvas.offsetWidth || window.innerWidth;
+    let h = canvas.offsetHeight || Math.round(window.innerHeight * 0.45);
+    canvas.width = w;
+    canvas.height = h;
+
+    const stars: Star[] = Array.from({ length: count }, (_, i) => {
+      const tier = i % 7 === 0 ? 1.6 : i % 3 === 0 ? 1.1 : 0.7;
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        radius: tier,
+        speedY: (0.15 + tier * 0.12) * speed,
+        opacity: 0.25 + Math.random() * 0.65,
+      };
+    });
+
+    const drawFrame = (advance: boolean) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        if (advance) {
+          s.y -= s.speedY;
+          if (s.y < -4) {
+            s.y = h + 4;
+            s.x = Math.random() * w;
+          }
+        }
+        ctx.globalAlpha = s.opacity;
+        ctx.fillRect(s.x, s.y, s.radius * 2, s.radius * 2);
+      }
+      ctx.globalAlpha = 1;
     };
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setStars({
-      small: generateStars(size),
-      medium: generateStars(Math.floor(size / 2)),
-      large: generateStars(Math.floor(size / 4)),
-    });
-  }, [size, width, height]);
+    const resize = () => {
+      w = canvas.offsetWidth || window.innerWidth;
+      h = canvas.offsetHeight || Math.round(window.innerHeight * 0.45);
+      canvas.width = w;
+      canvas.height = h;
+      drawFrame(false);
+    };
 
-  if (!stars) {
-    return <div className="absolute inset-0 overflow-hidden w-screen h-[45vh] bg-gradient-to-b from-20% to-80% pointer-events-none z-0" />;
-  }
+    window.addEventListener('resize', resize, { passive: true });
 
-  const smallDuration = Math.round(333 / speed);
-  const mediumDuration = Math.round(666 / speed);
-  const largeDuration = Math.round(999 / speed);
+    if (prefersReducedMotion) {
+      drawFrame(false);
+      return () => window.removeEventListener('resize', resize);
+    }
+
+    let rafId = 0;
+    let isVisible = true;
+
+    const tick = () => {
+      if (!isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      drawFrame(true);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible && !rafId && !document.hidden) {
+          rafId = requestAnimationFrame(tick);
+        }
+      },
+      { threshold: 0 }
+    );
+    observer.observe(canvas);
+
+    const onVisibility = () => {
+      if (!document.hidden && isVisible && !rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', resize);
+    };
+  }, [size, speed]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden w-screen h-[45vh] bg-gradient-to-b from-20% to-80% pointer-events-none z-0">
-      <div
-        className="rising-stars__small animate-risingstar w-px h-px bg-transparent absolute"
-        style={{ boxShadow: stars.small, animationDuration: `${smallDuration}s` }}
-      />
-      <div
-        className="rising-stars__medium animate-risingstar w-[2px] h-[2px] bg-transparent absolute"
-        style={{ boxShadow: stars.medium, animationDuration: `${mediumDuration}s` }}
-      />
-      <div
-        className="rising-stars__large animate-risingstar w-[3px] h-[3px] bg-transparent absolute"
-        style={{ boxShadow: stars.large, animationDuration: `${largeDuration}s` }}
-      />
-    </div>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="absolute inset-0 w-screen h-[45vh] pointer-events-none z-0"
+    />
   );
 }
