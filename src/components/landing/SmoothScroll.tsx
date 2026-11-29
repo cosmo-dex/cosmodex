@@ -13,8 +13,11 @@ declare global {
 
 export default function SmoothScroll() {
   const pathname = usePathname();
+  const isLandingRoute = pathname === "/" || pathname === "/landing";
 
   useEffect(() => {
+    if (!isLandingRoute) return;
+
     if (typeof window !== "undefined" && !window.location.hash.toLowerCase().startsWith("#ch-")) {
       window.scrollTo(0, 0);
     }
@@ -33,17 +36,19 @@ export default function SmoothScroll() {
       lenis.scrollTo(0, { immediate: true });
     }
 
+    let rafId = 0;
     function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      rafId = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
+    rafId = requestAnimationFrame(raf);
 
     return () => {
+      cancelAnimationFrame(rafId);
       lenis.destroy();
       window.__lenis = undefined;
     };
-  }, []);
+  }, [isLandingRoute]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && !window.location.hash.toLowerCase().startsWith("#ch-")) {

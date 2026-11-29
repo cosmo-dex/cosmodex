@@ -237,9 +237,11 @@ function BattlePageContent() {
           )}
 
           {loading ? (
-            <div className="text-center p-10 text-white/50 flex flex-col items-center gap-3">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#D95FD1]"></div>
-              <span>Loading Battle Arena...</span>
+            <div className="w-full flex justify-center">
+              <div className="cosmo-glass w-full max-w-md min-h-[340px] p-8 sm:p-14 text-center border border-white/10 shadow-2xl relative flex flex-col items-center justify-center gap-3 text-white/50">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#D95FD1]"></div>
+                <span>Loading Battle Arena...</span>
+              </div>
             </div>
           ) : !user ? (
             <div className="w-full flex justify-center">
