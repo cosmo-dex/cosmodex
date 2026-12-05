@@ -57,16 +57,16 @@ export default function Mascot({ step }: MascotProps) {
         case 'START':
           return { x: 0, y: -195, rotate: -6, scale: 0.6 };
         case 'AUTH':
-          return { x: 0, y: -42, rotate: 0, scale: 0.48 };
+          return { x: 0, y: -60, rotate: 0, scale: 0.45 };
         case 'USERNAME':
         case 'AVATAR':
         case 'INTERESTS':
         case 'PREVIEW':
-          return { x: 0, y: -42, rotate: 4, scale: 0.48 };
+          return { x: 0, y: -60, rotate: 4, scale: 0.45 };
         case 'COMPLETING':
           return { x: 0, y: -195, rotate: 6, scale: 0.6 };
         default:
-          return { x: 0, y: -42, rotate: 0, scale: 0.48 };
+          return { x: 0, y: -60, rotate: 0, scale: 0.45 };
       }
     }
 
@@ -101,7 +101,7 @@ export default function Mascot({ step }: MascotProps) {
   return (
     <div
       ref={containerRef}
-      className={`absolute inset-x-4 top-3 bottom-4 md:inset-8 pointer-events-none z-30 flex justify-center overflow-hidden ${isCompactFormStep ? 'items-start' : 'items-center'}`}
+      className={`absolute inset-x-4 top-2 bottom-4 md:inset-8 pointer-events-none z-30 flex justify-center overflow-hidden ${isCompactFormStep ? 'items-start' : 'items-center'}`}
     >
       <motion.div
         drag

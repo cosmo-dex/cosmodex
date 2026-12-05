@@ -94,22 +94,24 @@ function CosmoDropdown({
   }, [isOpen, onClose]);
 
   return (
-    <div ref={dropdownRef} className={`relative inline-block text-left ${isOpen ? 'z-50' : 'z-10'}`}>
+    <div ref={dropdownRef} className={`relative block sm:inline-block w-full sm:w-auto text-left ${isOpen ? 'z-50' : 'z-10'}`}>
       <button
         onClick={onToggle}
-        className={`group flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-sans font-bold transition-all cursor-pointer border backdrop-blur-md ${isSelected
+        className={`group w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl text-xs font-sans font-bold transition-all cursor-pointer border backdrop-blur-md ${isSelected
             ? 'bg-[#E873C3]/20 text-[#E873C3] border-[#E873C3]/50 shadow-[0_0_15px_rgba(232,115,195,0.3)]'
             : 'bg-[#131d31] text-white/80 border-[#22314e] hover:bg-[#1b2942] hover:text-white hover:border-[#38bdf8]/50'
           }`}
       >
-        <span className="text-white/40 uppercase tracking-wider text-[10px] font-extrabold">{label}:</span>
-        {SelectedIcon && (
-          <span className="inline-flex items-center justify-center transition-all duration-300 group-hover:scale-110">
-            <SelectedIcon size={14} style={{ color: selectedOption.iconColor || 'inherit' }} />
-          </span>
-        )}
-        <span className="font-bold whitespace-nowrap">{selectedOption.label}</span>
-        <ChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#E873C3]' : 'text-white/40'}`} />
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="text-white/40 uppercase tracking-wider text-[10px] font-extrabold">{label}:</span>
+          {SelectedIcon && (
+            <span className="inline-flex items-center justify-center transition-all duration-300 group-hover:scale-110">
+              <SelectedIcon size={14} style={{ color: selectedOption.iconColor || 'inherit' }} />
+            </span>
+          )}
+          <span className="font-bold whitespace-nowrap">{selectedOption.label}</span>
+        </span>
+        <ChevronDown size={14} className={`shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#E873C3]' : 'text-white/40'}`} />
       </button>
 
       <AnimatePresence>
@@ -119,7 +121,7 @@ function CosmoDropdown({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.95 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className={`absolute ${alignRightOnMobile ? 'right-0 sm:right-auto sm:left-0' : 'left-0'} mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-[#090e1a] border border-[#22314e] backdrop-blur-3xl shadow-[0_20px_60px_rgba(0,0,0,0.95)] p-1.5 z-50 flex flex-col gap-0.5 max-h-64 overflow-y-auto`}
+            className={`absolute left-0 ${alignRightOnMobile ? 'sm:left-0' : ''} mt-2 w-full sm:w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-[#090e1a] border border-[#22314e] backdrop-blur-3xl shadow-[0_20px_60px_rgba(0,0,0,0.95)] p-1.5 z-50 flex flex-col gap-0.5 max-h-64 overflow-y-auto`}
           >
             {options.map(opt => {
               const active = opt.key === value;
@@ -445,7 +447,7 @@ export default function EventsPage() {
             </div>
 
             {/* Dropdown Filters Row */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
               <CosmoDropdown
                 label="Category"
                 value={typeFilter}

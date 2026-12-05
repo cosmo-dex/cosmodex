@@ -384,7 +384,7 @@ export default function OnboardingFlow() {
       <Mascot step={currentStep} data={data} />
 
       {/* Main Content Area */}
-      <div className={`relative z-10 w-full min-h-dvh md:h-full flex flex-col items-center px-4 pb-10 md:p-12 md:pt-12 md:pb-12 md:justify-center ${currentStep === 'START' || currentStep === 'COMPLETING' ? 'pt-28 justify-center' : 'pt-32 justify-start'}`}>
+      <div className={`relative z-10 w-full min-h-dvh md:h-full flex flex-col items-center px-4 pb-10 md:p-12 md:pt-12 md:pb-12 md:justify-center ${currentStep === 'START' || currentStep === 'COMPLETING' ? 'pt-28 justify-center' : 'pt-36 justify-start'}`}>
         <div className="w-full max-w-4xl flex-1 relative flex items-center justify-center">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
