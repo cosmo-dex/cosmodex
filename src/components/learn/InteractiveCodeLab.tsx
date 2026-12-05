@@ -265,31 +265,31 @@ export default function InteractiveCodeLab({
   return (
     <div className="my-5 rounded-2xl overflow-hidden border border-white/10 bg-[#0d0f1a] shadow-[0_8px_32px_rgba(0,0,0,0.6)] font-mono">
       {/* ── Top Bar ── */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-[#13162a] border-b border-white/10">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 bg-[#13162a] border-b border-white/10">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {/* Traffic lights */}
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5 shrink-0">
             <span className="w-3 h-3 rounded-full bg-[#ff5f57]" />
             <span className="w-3 h-3 rounded-full bg-[#febc2e]" />
             <span className="w-3 h-3 rounded-full bg-[#28c840]" />
           </div>
-          <span className="h-4 w-px bg-white/10" />
-          <div className="flex items-center gap-1.5">
+          <span className="h-4 w-px bg-white/10 shrink-0" />
+          <div className="flex items-center gap-1.5 min-w-0">
             {isHtml ? (
-              <Globe size={13} className="text-[#00FFE9]" />
+              <Globe size={13} className="text-[#00FFE9] shrink-0" />
             ) : (
-              <FileCode2 size={13} className="text-[#E873C3]" />
+              <FileCode2 size={13} className="text-[#E873C3] shrink-0" />
             )}
-            <span className="text-[12px] text-white/80 font-semibold">{fileName}</span>
+            <span className="text-[12px] text-white/80 font-semibold truncate">{fileName}</span>
             {title && (
-              <span className="hidden sm:inline text-[11px] text-white/35 font-sans ml-1">
+              <span className="hidden sm:inline text-[11px] text-white/35 font-sans ml-1 truncate">
                 — {title}
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Run Button */}
           <button
             type="button"
@@ -341,7 +341,7 @@ export default function InteractiveCodeLab({
           </div>
           <div
             data-lenis-prevent
-            className="p-4 text-[13px] leading-6 text-slate-200 flex-1 overflow-y-auto overflow-x-auto max-h-[500px] cosmo-scrollbar overscroll-contain"
+            className="p-3 sm:p-4 text-[13px] leading-6 text-slate-200 flex-1 overflow-y-auto overflow-x-auto max-h-[340px] md:max-h-[500px] cosmo-scrollbar overscroll-contain"
           >
             <div className="table w-full">
               {inputLines.map((line, idx) => (

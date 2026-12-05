@@ -41,7 +41,7 @@ export default function MascotGreetingPopup({
         scale: { type: "spring", stiffness: 400, damping: 25 },
       }}
       onClick={onOpenChat}
-      className="absolute bottom-[104%] right-1 sm:-right-2 w-auto min-w-[210px] max-w-[270px] rounded-2xl px-4 py-2.5 bg-[#0f0926]/95 backdrop-blur-md border border-cyan-400/35 shadow-[0_8px_30px_rgba(0,0,0,0.6),_0_0_18px_rgba(0,255,233,0.15)] cursor-pointer select-none group transition-all hover:border-cyan-400/60 z-50 pointer-events-auto"
+      className="absolute bottom-[104%] right-0 sm:-right-2 w-auto min-w-[200px] max-w-[min(270px,calc(100vw-32px))] rounded-2xl px-4 py-2.5 bg-[#0f0926]/95 backdrop-blur-md border border-cyan-400/35 shadow-[0_8px_30px_rgba(0,0,0,0.6),_0_0_18px_rgba(0,255,233,0.15)] cursor-pointer select-none group transition-all hover:border-cyan-400/60 z-50 pointer-events-auto"
       onPointerDownCapture={(e) => {
         e.stopPropagation();
       }}
@@ -67,7 +67,7 @@ export default function MascotGreetingPopup({
             e.stopPropagation();
             onDismiss();
           }}
-          className="shrink-0 p-0.5 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="shrink-0 p-2 sm:p-0.5 -mr-1.5 sm:mr-0 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           title="Dismiss"
           aria-label="Dismiss"
         >

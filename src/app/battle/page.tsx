@@ -220,7 +220,7 @@ function BattlePageContent() {
 
           {/* Active Event Arena Context Banner */}
           {eventId && (
-            <div className="w-full max-w-2xl mb-4 px-4 py-2.5 rounded-xl bg-[#8D37D6]/15 border border-[#8D37D6]/35 flex items-center justify-between text-xs text-purple-200 backdrop-blur-md">
+            <div className="w-full max-w-2xl mb-4 px-4 py-2.5 rounded-xl bg-[#8D37D6]/15 border border-[#8D37D6]/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-purple-200 backdrop-blur-md">
               <div className="flex items-center gap-2">
                 <Swords size={16} className="text-[#FF416C] shrink-0" />
                 <span>
@@ -229,7 +229,7 @@ function BattlePageContent() {
               </div>
               <Link
                 href={`/events/${eventId}`}
-                className="text-[#E873C3] hover:text-white font-semibold transition-colors underline shrink-0 ml-3"
+                className="text-[#E873C3] hover:text-white font-semibold transition-colors underline shrink-0 sm:ml-3"
               >
                 View Event Details &rarr;
               </Link>

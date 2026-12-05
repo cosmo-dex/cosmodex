@@ -185,7 +185,7 @@ export default function AuthStep({ onNext, updateData, data }: AuthStepProps) {
   const isFormValid = email && password && (isLogin || password.length >= 8);
 
   return (
-    <div className="cosmo-glass p-8 sm:p-10 w-full max-w-sm mx-auto shadow-2xl relative overflow-hidden">
+    <div className="cosmo-glass bg-[#0a0518]/65 md:bg-transparent p-5 sm:p-10 w-full max-w-sm mx-auto shadow-2xl relative overflow-hidden">
       <motion.div
         key={authMode}
         initial={{ opacity: 0, x: isLogin ? -20 : 20 }}
@@ -230,7 +230,7 @@ export default function AuthStep({ onNext, updateData, data }: AuthStepProps) {
                 }
               }}
               placeholder="Password"
-              className="cosmo-input text-sm"
+              className="cosmo-input pr-11 text-sm"
               required
             />
             <button
@@ -287,7 +287,7 @@ export default function AuthStep({ onNext, updateData, data }: AuthStepProps) {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 mb-6">
           <button
             type="button"
             disabled={isSubmitting || !!oauthLoading}

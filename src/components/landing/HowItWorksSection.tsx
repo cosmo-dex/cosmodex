@@ -223,6 +223,7 @@ export default function HowItWorksSection() {
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
+                  overflowX: "auto",
                 }}
               >
                 <span style={{ color: "rgba(240,230,255,0.18)" }}>$</span>
@@ -303,15 +304,15 @@ export default function HowItWorksSection() {
 
           {/* Connection line with bidirectional dots */}
           <div
+            className="w-full sm:w-auto sm:flex-1 my-3 sm:my-0"
             style={{
-              flex: 1,
-              minWidth: "100px",
+              minWidth: "80px",
               maxWidth: "280px",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
               gap: "10px",
-              padding: "0 20px",
+              padding: "0 12px",
             }}
           >
             {/* Top line (A→B) */}

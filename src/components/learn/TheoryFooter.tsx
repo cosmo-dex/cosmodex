@@ -77,8 +77,8 @@ export default function TheoryFooter({
 
   return (
     <>
-      <footer className="fixed bottom-0 left-0 right-0 z-50 bg-[#080d19] border-t border-[#1b263b] px-4 sm:px-8 py-3 flex items-center justify-between font-sans shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
-        <div className="flex items-center gap-3 sm:gap-4">
+      <footer className="fixed bottom-0 left-0 right-0 z-50 bg-[#080d19] border-t border-[#1b263b] px-3 sm:px-8 py-3 flex items-center justify-between gap-2 font-sans shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           <button
             onClick={() => {
               setDrawerOpen(true);
@@ -98,12 +98,12 @@ export default function TheoryFooter({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Back Button */}
           {exercise.prevLessonId ? (
             <Link
               href={`/learn/${exercise.courseId}/theory/${exercise.prevLessonId}`}
-              className="px-4 py-2 rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 hover:border-[#E873C3]/50 hover:bg-[#E873C3]/10 hover:text-[#E873C3] text-xs font-mono font-semibold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="px-3 sm:px-4 py-2 rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 hover:border-[#E873C3]/50 hover:bg-[#E873C3]/10 hover:text-[#E873C3] text-xs font-mono font-semibold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
               <ChevronLeft size={16} />
               <span className="hidden sm:inline">Back</span>
@@ -111,7 +111,7 @@ export default function TheoryFooter({
           ) : (
             <button
               disabled
-              className="px-4 py-2 rounded-xl border border-white/5 bg-white/[0.02] text-slate-600 text-xs font-mono font-semibold uppercase tracking-wider cursor-not-allowed flex items-center gap-1.5"
+              className="px-3 sm:px-4 py-2 rounded-xl border border-white/5 bg-white/[0.02] text-slate-600 text-xs font-mono font-semibold uppercase tracking-wider cursor-not-allowed flex items-center gap-1.5"
             >
               <ChevronLeft size={16} />
               <span className="hidden sm:inline">Back</span>
@@ -122,7 +122,7 @@ export default function TheoryFooter({
           {isCompleted ? (
             <Link
               href={nextHref}
-              className="px-5 py-2 rounded-xl border border-cyan-400 bg-gradient-to-r from-cyan-500/20 via-blue-500/30 to-purple-500/30 hover:bg-cyan-500/30 text-cyan-300 hover:text-white text-xs font-mono font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-[0_0_20px_rgba(0,255,233,0.35)] cursor-pointer"
+              className="px-3.5 sm:px-5 py-2 rounded-xl border border-cyan-400 bg-gradient-to-r from-cyan-500/20 via-blue-500/30 to-purple-500/30 hover:bg-cyan-500/30 text-cyan-300 hover:text-white text-xs font-mono font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-[0_0_20px_rgba(0,255,233,0.35)] cursor-pointer"
             >
               <span>Next</span>
               <ChevronRight size={16} />
@@ -131,7 +131,7 @@ export default function TheoryFooter({
             <button
               disabled
               title="Pass the quiz (score >= 3/5) to unlock Next"
-              className="px-5 py-2 rounded-xl border border-white/5 bg-white/[0.02] text-slate-600 text-xs font-mono font-semibold uppercase tracking-wider cursor-not-allowed flex items-center gap-1.5"
+              className="px-3.5 sm:px-5 py-2 rounded-xl border border-white/5 bg-white/[0.02] text-slate-600 text-xs font-mono font-semibold uppercase tracking-wider cursor-not-allowed flex items-center gap-1.5"
             >
               <Lock size={12} className="text-slate-600" />
               <span>Next</span>
@@ -159,7 +159,7 @@ export default function TheoryFooter({
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed top-0 bottom-0 left-0 z-50 w-80 sm:w-96 bg-[#080d19] border-r border-[#1b263b] shadow-[10px_0_30px_rgba(0,0,0,0.9)] flex flex-col p-6 font-sans will-change-transform"
+              className="fixed top-0 bottom-0 left-0 z-50 w-[85vw] max-w-80 sm:w-96 sm:max-w-none bg-[#080d19] border-r border-[#1b263b] shadow-[10px_0_30px_rgba(0,0,0,0.9)] flex flex-col p-6 font-sans will-change-transform"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-6 shrink-0">
                 <div>

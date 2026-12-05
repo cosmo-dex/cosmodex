@@ -8,7 +8,7 @@ interface WelcomeBannerProps {
 
 export default function WelcomeBanner({ username = 'Explorer' }: WelcomeBannerProps) {
   return (
-    <div id="tour-welcome" className="flex items-center gap-4 sm:gap-6 relative z-20 w-full">
+    <div id="tour-welcome" className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-6 relative z-20 w-full">
       {/* Back Button */}
       <Link
         href="/"
@@ -30,8 +30,8 @@ export default function WelcomeBanner({ username = 'Explorer' }: WelcomeBannerPr
         />
       </div>
 
-      <div className="flex flex-col">
-        <h1 className="text-xl sm:text-3xl lg:text-4xl font-display font-normal text-white mb-1 tracking-wider flex items-center gap-2">
+      <div className="flex flex-col min-w-0 flex-1">
+        <h1 className="text-xl sm:text-3xl lg:text-4xl font-display font-normal text-white mb-1 tracking-wider flex flex-wrap items-center gap-2 break-words min-w-0">
           Welcome back, {username}! <span className="animate-wave inline-block origin-[70%_70%]">👋</span>
         </h1>
         <p className="text-xs sm:text-sm lg:text-base text-white/50 font-medium">

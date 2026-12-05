@@ -118,6 +118,7 @@ export default function FeaturesSection() {
       style={{
         position: "relative",
         zIndex: 3,
+        overflow: "hidden",
         background: "rgba(5,5,8,0.55)",
         backdropFilter: "blur(4px)",
         WebkitBackdropFilter: "blur(4px)",
@@ -190,7 +191,7 @@ export default function FeaturesSection() {
           animate={isInView ? "visible" : "hidden"}
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
             gap: "18px",
           }}
         >

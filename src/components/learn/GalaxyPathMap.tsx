@@ -30,6 +30,11 @@ const PLANET_X_POSITIONS = [
   48,
 ];
 
+export function getResponsivePlanetX(rawPercent: number, isMobile: boolean): number {
+  if (!isMobile) return rawPercent;
+  return Math.max(34, Math.min(66, rawPercent));
+}
+
 export default function GalaxyPathMap({
   chapters,
   selectedChapterId,
@@ -39,6 +44,14 @@ export default function GalaxyPathMap({
 }: GalaxyPathMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [svgPathD, setSvgPathD] = useState<string>("");
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    const checkViewport = () => setIsMobileViewport(window.innerWidth < 640);
+    checkViewport();
+    window.addEventListener("resize", checkViewport);
+    return () => window.removeEventListener("resize", checkViewport);
+  }, []);
 
   const isAllCompleted =
     chapters.length > 0 && chapters.every((c) => Boolean(c.isCompleted));
@@ -90,7 +103,7 @@ export default function GalaxyPathMap({
       window.removeEventListener("resize", updatePath);
       clearTimeout(timeout);
     };
-  }, [chapters]);
+  }, [chapters, isMobileViewport]);
 
   const completedCount = chapters.filter((c) => Boolean(c.isCompleted)).length;
   const totalCount = chapters.length;
@@ -111,7 +124,7 @@ export default function GalaxyPathMap({
       {/* ── Galaxy Canvas Container (Seamless space canvas) ── */}
       <div
         ref={containerRef}
-        className="relative w-full py-4 min-h-[1100px]"
+        className="relative w-full py-4 min-h-[1100px] overflow-x-hidden"
       >
         {/* Floating 3D WebGL Space Debris & Asteroids Background */}
         <ThreeSpaceDebris />
@@ -142,22 +155,15 @@ export default function GalaxyPathMap({
         {/* ── Planets List Grid/Node Map ── */}
         <div className="relative z-10 flex flex-col gap-36 sm:gap-40 py-6">
           {chapters.map((chapter, index) => {
-            const xPercent = PLANET_X_POSITIONS[index % PLANET_X_POSITIONS.length];
+            const rawXPercent = PLANET_X_POSITIONS[index % PLANET_X_POSITIONS.length];
+            const xPercent = getResponsivePlanetX(rawXPercent, isMobileViewport);
             const isSelected = selectedChapterId === chapter.id;
 
             return (
-              <motion.div
+              <div
                 key={chapter.id}
                 id={chapter.id}
                 data-planet-index={index}
-                initial={{ opacity: 0, y: 18, scale: 0.94 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{
-                  duration: 0.65,
-                  delay: (index % 3) * 0.08,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
                 className="relative flex items-center transition-all duration-300"
                 style={{
                   left: `${xPercent}%`,
@@ -165,28 +171,35 @@ export default function GalaxyPathMap({
                   width: "max-content",
                 }}
               >
-                <PixelPlanet
-                  type={chapter.planetType}
-                  number={chapter.number}
-                  title={chapter.title}
-                  isUnlocked={chapter.isUnlocked}
-                  isCurrent={chapter.isCurrent}
-                  isMilestone={chapter.isMilestone}
-                  isSelected={isSelected}
-                  onClick={() => onSelectChapter(chapter)}
-                />
-              </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: 18, scale: 0.94 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{
+                    duration: 0.65,
+                    delay: (index % 3) * 0.08,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                >
+                  <PixelPlanet
+                    type={chapter.planetType}
+                    number={chapter.number}
+                    title={chapter.title}
+                    isUnlocked={chapter.isUnlocked}
+                    isCurrent={chapter.isCurrent}
+                    isMilestone={chapter.isMilestone}
+                    isSelected={isSelected}
+                    onClick={() => onSelectChapter(chapter)}
+                  />
+                </motion.div>
+              </div>
             );
           })}
 
           {/* ── Certificate Station (Locked / Unlocked at End of Galaxy) ── */}
-          <motion.div
+          <div
             id="certificate-station"
             data-planet-index={chapters.length}
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.6 }}
             className="relative flex items-center justify-center my-6"
             style={{
               left: "50%",
@@ -194,11 +207,17 @@ export default function GalaxyPathMap({
               width: "max-content",
             }}
           >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.6 }}
+            >
             <div data-planet-center className="relative group">
               {isAllCompleted ? (
                 <Link
                   href={`/learn/${trackSlug}/certificate`}
-                  className="flex flex-col items-center gap-3 p-5 rounded-3xl border-2 border-yellow-400 bg-gradient-to-b from-[#1c1404] via-[#0d091a] to-[#05040f] shadow-[0_0_50px_rgba(255,215,0,0.35)] hover:scale-105 transition-all duration-300 cursor-pointer text-center max-w-xs"
+                  className="flex flex-col items-center gap-3 p-5 rounded-3xl border-2 border-yellow-400 bg-gradient-to-b from-[#1c1404] via-[#0d091a] to-[#05040f] shadow-[0_0_50px_rgba(255,215,0,0.35)] hover:scale-105 transition-all duration-300 cursor-pointer text-center max-w-[calc(100vw-2rem)] sm:max-w-xs"
                 >
                   <div className="w-16 h-16 rounded-2xl bg-yellow-500/20 border border-yellow-400 flex items-center justify-center text-yellow-300 shadow-[0_0_20px_rgba(255,215,0,0.5)] animate-bounce">
                     <Award size={36} />
@@ -220,7 +239,7 @@ export default function GalaxyPathMap({
                   </span>
                 </Link>
               ) : (
-                <div className="flex flex-col items-center gap-2.5 p-5 rounded-3xl border border-white/10 bg-[#0a0818]/90 text-center max-w-xs shadow-xl backdrop-blur-md opacity-75">
+                <div className="flex flex-col items-center gap-2.5 p-5 rounded-3xl border border-white/10 bg-[#0a0818]/90 text-center max-w-[calc(100vw-2rem)] sm:max-w-xs shadow-xl backdrop-blur-md opacity-75">
                   <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/40">
                     <Lock size={26} />
                   </div>
@@ -238,7 +257,8 @@ export default function GalaxyPathMap({
                 </div>
               )}
             </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </div>
       </div>
     </div>

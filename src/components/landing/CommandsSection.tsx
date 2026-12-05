@@ -122,6 +122,7 @@ export default function CommandsSection() {
             initial={{ opacity: 0, x: -40 }}
             animate={isInView ? { opacity: 1, x: 0 } : {}}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            style={{ minWidth: 0 }}
           >
             <div className="badge" style={{ marginBottom: "22px" }}>
               <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -297,6 +298,7 @@ export default function CommandsSection() {
             initial={{ opacity: 0, x: 40 }}
             animate={isInView ? { opacity: 1, x: 0 } : {}}
             transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            style={{ minWidth: 0 }}
           >
             {/* Category filter */}
             <div

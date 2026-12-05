@@ -605,7 +605,7 @@ export default function ConceptKnowledgeQuiz({
               initial={{ opacity: 0, scale: 0.85, y: 25 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.85, y: 25 }}
-              className="w-full max-w-md rounded-3xl border-2 border-emerald-400/80 bg-gradient-to-b from-[#0b1f17] via-[#07130e] to-[#040906] p-6 sm:p-8 space-y-6 text-center shadow-[0_0_60px_rgba(16,185,129,0.4)] relative overflow-hidden"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl border-2 border-emerald-400/80 bg-gradient-to-b from-[#0b1f17] via-[#07130e] to-[#040906] p-5 sm:p-8 space-y-6 text-center shadow-[0_0_60px_rgba(16,185,129,0.4)] relative"
             >
               <button
                 onClick={() => setShowCelebrationModal(false)}

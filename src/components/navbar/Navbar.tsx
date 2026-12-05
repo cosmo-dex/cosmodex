@@ -62,6 +62,7 @@ const navItems = [
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileLearnOpen, setMobileLearnOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const mounted = useMounted();
   const { user, logout } = useAuth();
@@ -87,6 +88,7 @@ export default function Navbar() {
   const closeMenus = () => {
     setActiveDropdown(null);
     setMobileOpen(false);
+    setMobileLearnOpen(false);
   };
 
   return (
@@ -252,7 +254,7 @@ export default function Navbar() {
               {currentUser && (
                 <Link
                   href="/profile"
-                  className="flex items-center gap-2 pl-1 group cursor-pointer"
+                  className="flex min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 items-center justify-center md:justify-start gap-2 md:pl-1 group cursor-pointer"
                   title="View Profile"
                 >
                   <span className="hidden max-w-[120px] truncate text-sm font-bold text-white/80 group-hover:text-[#E873C3] transition-colors lg:inline">
@@ -297,7 +299,7 @@ export default function Navbar() {
                 onClick={() => setMobileOpen((value) => !value)}
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
                 aria-expanded={mobileOpen}
-                className="btn-icon flex h-9 w-9 items-center justify-center rounded-md md:hidden"
+                className="btn-icon flex h-11 w-11 items-center justify-center rounded-md md:hidden"
               >
                 {mobileOpen ? <X size={18} /> : <Menu size={18} />}
               </button>
@@ -307,27 +309,66 @@ export default function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="animate-fade-in border-t border-white/[0.08] bg-[#050508]/95 px-4 py-4 shadow-2xl backdrop-blur-xl md:hidden">
+        <div className="animate-fade-in max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/[0.08] bg-[#050508]/95 px-4 py-4 shadow-2xl backdrop-blur-xl md:hidden">
           <div className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
+
+              if (item.isMegaMenu) {
+                return (
+                  <div key={item.label} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => setMobileLearnOpen((prev) => !prev)}
+                      aria-expanded={mobileLearnOpen}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-white/80 transition hover:bg-white/[0.05] hover:text-white cursor-pointer"
+                    >
+                      <Icon size={17} className="opacity-70" />
+                      <span>{item.label}</span>
+                      <ChevronDown
+                        size={14}
+                        className={`ml-auto opacity-50 transition-transform duration-200 ${mobileLearnOpen ? "rotate-180" : ""}`}
+                      />
+                    </button>
+
+                    {mobileLearnOpen && (
+                      <div className="ml-4 space-y-1 border-l border-white/10 pl-3 pb-1">
+                        <Link
+                          href="/learn/python"
+                          onClick={closeMenus}
+                          className="block rounded-lg px-3 py-2.5 text-sm font-medium text-white/80 transition hover:bg-white/[0.05] hover:text-[#E873C3]"
+                        >
+                          Python Course
+                        </Link>
+                        <Link
+                          href="/learn/html"
+                          onClick={closeMenus}
+                          className="block rounded-lg px-3 py-2.5 text-sm font-medium text-white/80 transition hover:bg-white/[0.05] hover:text-[#E873C3]"
+                        >
+                          HTML Course
+                        </Link>
+                        <Link
+                          href="/learn"
+                          onClick={closeMenus}
+                          className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#E873C3] transition hover:bg-[#E873C3]/10"
+                        >
+                          All Courses →
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={closeMenus}
                   className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-white/80 transition hover:bg-white/[0.05] hover:text-white"
                 >
                   <Icon size={17} className="opacity-70" />
                   <span>{item.label}</span>
-
-                  {item.isMegaMenu && (
-                    <ChevronDown
-                      size={14}
-                      className="ml-auto opacity-50"
-                    />
-                  )}
                 </Link>
               );
             })}

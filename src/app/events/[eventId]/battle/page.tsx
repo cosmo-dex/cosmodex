@@ -291,7 +291,7 @@ export default function EventBattlePage() {
 
         {/* Active Queue Status Banner (when queued) */}
         {eventBattleContext?.isQueued && (
-          <div className="mb-8 p-4 rounded-xl bg-[#FF416C]/15 border border-[#FF416C]/40 flex items-center justify-between gap-4 backdrop-blur-md animate-pulse">
+          <div className="mb-8 p-4 rounded-xl bg-[#FF416C]/15 border border-[#FF416C]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 backdrop-blur-md animate-pulse">
             <div className="flex items-center gap-3">
               <div className="w-3 h-3 rounded-full bg-[#FF416C] animate-ping" />
               <span className="text-sm font-bold text-white">
@@ -519,17 +519,17 @@ export default function EventBattlePage() {
                   {eventBattleContext.battleLeaderboardData.leaderboard.slice(0, 5).map((entry, idx) => (
                     <div
                       key={entry.userId || entry.teamId || idx}
-                      className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs"
+                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className={`w-5 text-center font-black ${idx === 0 ? 'text-[#FFD700]' : idx === 1 ? 'text-slate-300' : idx === 2 ? 'text-amber-600' : 'text-white/40'}`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`w-5 text-center font-black shrink-0 ${idx === 0 ? 'text-[#FFD700]' : idx === 1 ? 'text-slate-300' : idx === 2 ? 'text-amber-600' : 'text-white/40'}`}>
                           #{entry.rank}
                         </span>
-                        <span className="font-bold text-white">
+                        <span className="font-bold text-white truncate">
                           {entry.username || entry.teamName || 'Competitor'}
                         </span>
                       </div>
-                      <div className="flex items-center gap-4 text-white/70">
+                      <div className="flex items-center gap-3 sm:gap-4 text-white/70 shrink-0">
                         <span>{entry.wins}W - {entry.draws}D - {entry.losses}L</span>
                         <span className="font-mono text-[#FF758C] font-bold">
                           {Math.round(entry.winRate * 100)}% Win Rate

@@ -317,7 +317,7 @@ export default function Assistant({
             <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 onClick={onToggleFullscreen}
-                className="cosmo-btn-secondary !h-9 !w-9 sm:!h-10 sm:!w-10 !rounded-xl !p-0"
+                className="cosmo-btn-secondary !h-11 !w-11 sm:!h-10 sm:!w-10 !rounded-xl !p-0"
               >
                 {fullScreen ? (
                   <Minimize2 className="h-4 w-4" />
@@ -328,7 +328,7 @@ export default function Assistant({
 
               <button
                 onClick={onClose}
-                className="cosmo-btn-secondary !h-9 !w-9 sm:!h-10 sm:!w-10 !rounded-xl !p-0"
+                className="cosmo-btn-secondary !h-11 !w-11 sm:!h-10 sm:!w-10 !rounded-xl !p-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -440,7 +440,7 @@ export default function Assistant({
                         }`}
                       >
                         <div
-                          className={`max-w-[85%] rounded-2xl px-4 py-2.5 sm:py-3 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
+                          className={`max-w-[85%] break-words rounded-2xl px-4 py-2.5 sm:py-3 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
                             message.isUser
                               ? "bg-gradient-to-r from-fuchsia-600 to-violet-700 text-white shadow-[0_0_20px_rgba(217,95,209,0.25)]"
                             : "bg-white/[0.07] border border-white/10 text-white backdrop-blur-md"
@@ -497,7 +497,7 @@ export default function Assistant({
                     !py-2.5
                     !px-3.5
                     font-mono
-                    text-xs sm:text-sm
+                    text-base sm:text-sm
                   "
                 />
 
@@ -527,7 +527,7 @@ export default function Assistant({
                 </motion.button>
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between text-[10px] sm:text-[11px] text-white/40 font-mono">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] text-white/40 font-mono">
                 <p>
                   <span className="hidden sm:inline">Press <span className="text-fuchsia-300">Enter</span> to send • </span>
                   <span>Shift + Enter for new line</span>

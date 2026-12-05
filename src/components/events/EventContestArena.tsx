@@ -385,6 +385,7 @@ function CodingPanel({
   submitting: boolean;
 }) {
   const [leftWidth, setLeftWidth] = useState(42);
+  const [mobileTab, setMobileTab] = useState<'problem' | 'code'>('problem');
   const isDragging = useRef(false);
   const [runningCode, setRunningCode] = useState(false);
   const [showStdin, setShowStdin] = useState(false);
@@ -483,16 +484,47 @@ function CodingPanel({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="flex-1 flex flex-row overflow-hidden relative z-10 px-3 pb-3 gap-0"
+      className="flex-1 flex flex-col md:flex-row overflow-hidden relative z-10 px-2 sm:px-3 pb-2 sm:pb-3 gap-2 md:gap-0"
       style={{ minHeight: 0 }}
     >
+      {/* Mobile Problem / Code Tab Switcher */}
+      <div className="flex md:hidden gap-2 shrink-0 pt-1">
+        <button
+          type="button"
+          onClick={() => setMobileTab('problem')}
+          className={cn(
+            'flex-1 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all',
+            mobileTab === 'problem'
+              ? 'bg-[#4ECDC4]/15 border-[#4ECDC4]/50 text-[#4ECDC4]'
+              : 'bg-white/[0.04] border-white/10 text-white/50'
+          )}
+        >
+          Problem
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('code')}
+          className={cn(
+            'flex-1 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all',
+            mobileTab === 'code'
+              ? 'bg-[#4ECDC4]/15 border-[#4ECDC4]/50 text-[#4ECDC4]'
+              : 'bg-white/[0.04] border-white/10 text-white/50'
+          )}
+        >
+          Code &amp; Output
+        </button>
+      </div>
+
       {/* ── Left: Problem Panel ── */}
       <div
-        className="flex flex-col bg-[#0d0a14] border border-white/[0.06] rounded-2xl overflow-hidden shrink-0"
-        style={{ width: `${leftWidth}%` }}
+        className={cn(
+          'flex-col bg-[#0d0a14] border border-white/[0.06] rounded-2xl overflow-hidden shrink-0 w-full md:w-[var(--contest-left-width)] flex-1 md:flex-none min-h-0',
+          mobileTab === 'problem' ? 'flex' : 'hidden md:flex'
+        )}
+        style={{ '--contest-left-width': `${leftWidth}%` } as React.CSSProperties}
       >
         {/* Panel header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.06] bg-[#100d1a] shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-white/[0.06] bg-[#100d1a] shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="text-[10px] font-bold text-[#4ECDC4] uppercase tracking-widest bg-[#4ECDC4]/10 px-2.5 py-1 rounded-lg border border-[#4ECDC4]/30 flex items-center gap-1.5">
               <Code size={11} /> Problem #{questionIndex + 1}
@@ -572,14 +604,17 @@ function CodingPanel({
 
       {/* ── Drag Resizer ── */}
       <div
-        className="w-2 cursor-col-resize flex items-center justify-center shrink-0 group z-20"
+        className="hidden md:flex w-2 cursor-col-resize items-center justify-center shrink-0 group z-20"
         onMouseDown={() => { isDragging.current = true; document.body.style.cursor = 'col-resize'; }}
       >
         <div className="w-0.5 h-12 bg-white/10 group-hover:bg-purple-400/50 rounded-full transition-colors" />
       </div>
 
       {/* ── Right: Editor + Terminal ── */}
-      <div className="flex-1 flex flex-col gap-2.5 min-w-0 overflow-hidden">
+      <div className={cn(
+        'flex-1 flex-col gap-2.5 min-w-0 min-h-0 overflow-y-auto md:overflow-hidden',
+        mobileTab === 'code' ? 'flex' : 'hidden md:flex'
+      )}>
         {/* Toolbar */}
         <div className="bg-[#0d0a14] border border-white/[0.06] rounded-xl px-4 py-2.5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -641,7 +676,7 @@ function CodingPanel({
         </div>
 
         {/* Action Bar */}
-        <div className="bg-[#0d0a14] border border-white/[0.06] rounded-xl px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div className="bg-[#0d0a14] border border-white/[0.06] rounded-xl px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <button
             onClick={() => setShowStdin(!showStdin)}
             className={cn(
@@ -919,7 +954,7 @@ export default function EventContestArena({
       </div>
 
       {/* ── Top Bar ── */}
-      <div className="relative z-30 w-full h-14 bg-[#080312]/90 border-b border-purple-900/30 backdrop-blur-xl px-4 flex items-center gap-4 shrink-0 shadow-md">
+      <div className="relative z-30 w-full min-h-14 md:h-14 bg-[#080312]/90 border-b border-purple-900/30 backdrop-blur-xl px-3 sm:px-4 py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center gap-2 sm:gap-4 shrink-0 shadow-md">
         {/* Back button */}
         <button
           onClick={onBack}
@@ -929,15 +964,15 @@ export default function EventContestArena({
         </button>
 
         {/* Event title + badge */}
-        <div className="flex flex-col leading-tight shrink-0 mr-3">
-          <span className="text-[9px] font-extrabold text-[#4ECDC4] uppercase tracking-widest bg-[#4ECDC4]/10 px-2 py-0.5 rounded border border-[#4ECDC4]/30 flex items-center gap-1 w-fit mb-0.5">
+        <div className="flex flex-col leading-tight shrink-0 mr-1 sm:mr-3 min-w-0 max-w-[140px] sm:max-w-[180px]">
+          <span className="hidden sm:flex text-[9px] font-extrabold text-[#4ECDC4] uppercase tracking-widest bg-[#4ECDC4]/10 px-2 py-0.5 rounded border border-[#4ECDC4]/30 items-center gap-1 w-fit mb-0.5">
             <Zap size={9} /> CosmoDex Contest Arena
           </span>
-          <span className="text-sm font-black text-white truncate max-w-[180px]">{eventTitle}</span>
+          <span className="text-xs sm:text-sm font-black text-white truncate">{eventTitle}</span>
         </div>
 
         {/* Question Rail — horizontal scrollable pills */}
-        <div className="flex items-center gap-2 overflow-x-auto flex-1 py-1 scrollbar-none">
+        <div className="order-3 md:order-none basis-full md:basis-auto flex items-center gap-2 overflow-x-auto flex-1 py-1 scrollbar-none">
           {questions.map((q, idx) => (
             <QuestionPill
               key={q.id}
@@ -950,23 +985,23 @@ export default function EventContestArena({
           ))}
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 ml-2">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto md:ml-2">
           {hasSubmitted && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#3DCB7F]/15 border border-[#3DCB7F]/40 text-[#3DCB7F] font-bold text-xs">
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#3DCB7F]/15 border border-[#3DCB7F]/40 text-[#3DCB7F] font-bold text-xs">
               <CheckCircle2 size={13} />
               <span>Submitted</span>
             </div>
           )}
           {(durationMinutes || endsAt) && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-950/70 border border-purple-500/40 text-purple-200">
-              <Clock size={13} className="text-[#E873C3] animate-pulse" />
-              <span className="text-[10px] font-bold text-white/50 uppercase">Time Left:</span>
+            <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-950/70 border border-purple-500/40 text-purple-200">
+              <Clock size={13} className="text-[#E873C3] animate-pulse shrink-0" />
+              <span className="hidden sm:inline text-[10px] font-bold text-white/50 uppercase">Time Left:</span>
               <span className="font-mono font-black text-xs text-white">
                 {contestTimer.hours}:{contestTimer.minutes}:{contestTimer.seconds}
               </span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-white/40">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono font-bold text-white/40">
             <ListChecks size={13} className="text-[#3DCB7F]" />
             <span className="text-[#3DCB7F]">{solvedCount}</span>
             <span>/</span>
@@ -975,10 +1010,10 @@ export default function EventContestArena({
           <button
             onClick={handleFinishSubmit}
             disabled={submitting || contestTimer.isEnded}
-            className="px-5 py-2 rounded-xl text-xs font-black text-black bg-[#3DCB7F] hover:bg-[#32b870] shadow-lg shadow-[#3DCB7F]/20 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="px-3.5 sm:px-5 py-2 rounded-xl text-xs font-black text-black bg-[#3DCB7F] hover:bg-[#32b870] shadow-lg shadow-[#3DCB7F]/20 transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <Send size={13} />
-            {submitting ? 'Submitting…' : hasSubmitted ? 'Update Submission' : 'Finish & Submit →'}
+            <span>{submitting ? 'Submitting…' : hasSubmitted ? 'Update' : <><span className="hidden sm:inline">Finish &amp; </span>Submit</>}</span>
           </button>
         </div>
       </div>
@@ -1039,19 +1074,19 @@ export default function EventContestArena({
       )}
 
       {/* ── Bottom Status Bar ── */}
-      <div className="relative z-30 w-full h-11 bg-[#080312]/95 border-t border-purple-900/30 backdrop-blur-xl px-5 flex items-center justify-between shrink-0 shadow-[0_-4px_20px_rgba(0,0,0,0.7)]">
-        <div className="flex items-center gap-3">
-          <span className="text-[10px] font-mono font-bold text-purple-300/50 uppercase tracking-widest">
+      <div className="relative z-30 w-full h-11 bg-[#080312]/95 border-t border-purple-900/30 backdrop-blur-xl px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 shadow-[0_-4px_20px_rgba(0,0,0,0.7)]">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="hidden sm:inline text-[10px] font-mono font-bold text-purple-300/50 uppercase tracking-widest">
             CosmoDex Contest
           </span>
-          <span className="text-[10px] font-mono text-cyan-400/70">
+          <span className="text-[10px] font-mono text-cyan-400/70 whitespace-nowrap">
             Total Time: {Math.floor(totalTimeSeconds / 60)}m {totalTimeSeconds % 60}s
           </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {activeQ && (
             <span className={cn(
-              'text-[10px] font-bold uppercase px-2.5 py-1 rounded-full border',
+              'hidden sm:inline text-[10px] font-bold uppercase px-2.5 py-1 rounded-full border',
               activeQ.type === 'mcq'
                 ? 'text-purple-300 bg-purple-950/70 border-purple-500/40'
                 : 'text-cyan-300 bg-cyan-950/70 border-cyan-500/40'
