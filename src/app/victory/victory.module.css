@@ -44,6 +44,8 @@
 .statusBanner {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   background: rgba(22, 220, 120, 0.09);
   border: 1px solid rgba(34, 197, 94, 0.35);

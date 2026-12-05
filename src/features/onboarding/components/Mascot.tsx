@@ -47,24 +47,26 @@ export default function Mascot({ step }: MascotProps) {
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
+  const isCompactFormStep = isMobile && step !== 'START' && step !== 'COMPLETING';
+
   // Determine mascot's position and animation state based on current step
   const getVariants = () => {
     if (isMobile) {
-      // Keep it centered but scaled down and above the cards on small screens
+      // Keep it centered, compact, and safely above form headers on mobile
       switch (step) {
         case 'START':
-          return { x: -120, y: -160, rotate: -10, scale: 0.75 };
+          return { x: 0, y: -195, rotate: -6, scale: 0.6 };
         case 'AUTH':
-          return { x: 0, y: -270, rotate: 0, scale: 0.65 };
+          return { x: 0, y: -42, rotate: 0, scale: 0.48 };
         case 'USERNAME':
         case 'AVATAR':
         case 'INTERESTS':
         case 'PREVIEW':
-          return { x: 0, y: -270, rotate: 5, scale: 0.65 };
+          return { x: 0, y: -42, rotate: 4, scale: 0.48 };
         case 'COMPLETING':
-          return { x: 120, y: -160, rotate: 10, scale: 0.75 };
+          return { x: 0, y: -195, rotate: 6, scale: 0.6 };
         default:
-          return { x: 0, y: -200, rotate: 0, scale: 0.75 };
+          return { x: 0, y: -42, rotate: 0, scale: 0.48 };
       }
     }
 
@@ -97,7 +99,10 @@ export default function Mascot({ step }: MascotProps) {
   };
 
   return (
-    <div ref={containerRef} className="absolute inset-4 sm:inset-8 pointer-events-none z-30 flex items-center justify-center overflow-hidden">
+    <div
+      ref={containerRef}
+      className={`absolute inset-x-4 top-3 bottom-4 md:inset-8 pointer-events-none z-30 flex justify-center overflow-hidden ${isCompactFormStep ? 'items-start' : 'items-center'}`}
+    >
       <motion.div
         drag
         dragConstraints={containerRef}

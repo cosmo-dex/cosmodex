@@ -6,7 +6,7 @@ export default function BattleArenaHero() {
   const router = useRouter();
 
   return (
-    <section className="relative text-center pt-8 sm:pt-10 pb-0 px-4 z-10 shrink-0 max-w-[1360px] mx-auto w-full flex items-center justify-center">
+    <section className="relative text-center pt-4 sm:pt-10 pb-0 px-4 z-10 shrink-0 max-w-[1360px] mx-auto w-full flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-0">
       {/* Back button on left side */}
       <button
         onClick={() => {
@@ -16,7 +16,7 @@ export default function BattleArenaHero() {
             router.push('/dashboard');
           }
         }}
-        className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs sm:text-sm font-medium border border-white/10 transition-all cursor-pointer shadow-lg backdrop-blur-md group"
+        className="self-start sm:self-auto sm:absolute sm:left-8 sm:top-1/2 sm:-translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs sm:text-sm font-medium border border-white/10 transition-all cursor-pointer shadow-lg backdrop-blur-md group"
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="group-hover:-translate-x-0.5 transition-transform duration-200">
           <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

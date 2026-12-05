@@ -218,7 +218,7 @@ export default function EventBattleArenaSection({
             <h3 className="text-xs font-bold text-white/60 uppercase tracking-widest mb-3 flex items-center gap-2">
               <Swords size={14} className="text-[#E873C3]" /> Allowed Battle Modes
             </h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className={`p-3.5 rounded-xl border flex flex-col gap-1.5 transition-all ${
                 allowedModes.includes('code')
                   ? 'bg-gradient-to-br from-[#E873C3]/15 to-transparent border-[#E873C3]/40'
@@ -263,7 +263,7 @@ export default function EventBattleArenaSection({
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/10 text-[11px] text-white/50 flex items-center justify-between">
+          <div className="mt-4 pt-3 border-t border-white/10 text-[11px] text-white/50 flex flex-wrap items-center justify-between gap-1.5">
             <span>Format: {isTeam ? 'Team Aggregate (Option C)' : 'Individual 1v1'}</span>
             <span className="text-[#00FFE9]">Strict Event Isolation</span>
           </div>
@@ -272,7 +272,7 @@ export default function EventBattleArenaSection({
         {/* Live Leaderboard Preview Card */}
         <div className="lg:col-span-7 bg-white/[0.04] border border-white/10 rounded-2xl p-5 flex flex-col justify-between backdrop-blur-md">
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="text-xs font-bold text-white/60 uppercase tracking-widest flex items-center gap-2">
                 <Trophy size={14} className="text-[#FFD700]" /> Live Event Standings Preview
               </h3>
@@ -293,10 +293,10 @@ export default function EventBattleArenaSection({
                   return (
                     <div
                       key={entry.userId || entry.teamId || idx}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/5 text-xs"
+                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/5 text-xs"
                     >
-                      <div className="flex items-center gap-2.5">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-[10px] ${
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center font-bold text-[10px] ${
                           idx === 0 ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' :
                           idx === 1 ? 'bg-slate-300/20 text-slate-200 border border-slate-300/30' :
                           'bg-amber-700/20 text-amber-500 border border-amber-700/30'
@@ -322,7 +322,7 @@ export default function EventBattleArenaSection({
             )}
           </div>
 
-          <div className="mt-3 text-[11px] text-white/40 flex items-center justify-between">
+          <div className="mt-3 text-[11px] text-white/40 flex flex-wrap items-center justify-between gap-1.5">
             <span>Standings rank: Total Wins &rarr; Total Draws &rarr; Win Rate</span>
             <span>Live Aggregation</span>
           </div>

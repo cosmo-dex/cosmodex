@@ -334,7 +334,7 @@ export default function CertificateView({ courseSlug }: { courseSlug?: string })
       <Starfield />
 
       {/* ── Top Bar ── */}
-      <div className="w-full max-w-6xl flex items-center justify-between mb-6 z-10 print:hidden">
+      <div className="w-full max-w-6xl flex flex-wrap items-center justify-between gap-3 mb-6 z-10 print:hidden">
         <Link
           href={coursePath}
           className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono text-cyan-300 hover:text-white bg-cyan-950/40 border border-cyan-500/20 px-4 py-2 rounded-xl transition-all"
@@ -377,7 +377,7 @@ export default function CertificateView({ courseSlug }: { courseSlug?: string })
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="w-full max-w-lg rounded-3xl border border-yellow-500/40 bg-gradient-to-b from-[#0e0c24] via-[#09081a] to-[#05040f] p-6 sm:p-8 space-y-6 shadow-[0_0_60px_rgba(255,215,0,0.25)] relative overflow-hidden"
+              className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border border-yellow-500/40 bg-gradient-to-b from-[#0e0c24] via-[#09081a] to-[#05040f] p-5 sm:p-8 space-y-6 shadow-[0_0_60px_rgba(255,215,0,0.25)] relative"
             >
               <div className="w-16 h-16 rounded-2xl bg-yellow-500/20 border border-yellow-400/40 flex items-center justify-center mx-auto text-yellow-300">
                 <Award size={34} />

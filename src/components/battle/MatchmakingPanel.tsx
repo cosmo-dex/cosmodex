@@ -463,7 +463,7 @@ export default function MatchmakingPanel({
 
         {/* ── 1. LEFT SECTION: USER PROFILE + MINI LEADERBOARD + MATCH HISTORY ── */}
         <div className="lg:col-span-3 flex flex-col h-full">
-          <div className="bg-white/[0.08] backdrop-blur-xl border border-white/12 rounded-[20px] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between h-full min-h-[380px] sm:min-h-[400px]">
+          <div className="bg-white/[0.08] backdrop-blur-xl border border-white/12 rounded-[20px] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between h-full lg:min-h-[400px]">
             <div className="absolute top-0 right-0 w-28 h-28 bg-[#9E00F6]/10 rounded-full blur-xl pointer-events-none" />
 
             <div>
@@ -651,12 +651,12 @@ export default function MatchmakingPanel({
 
         {/* ── 2. CENTER & MATCHMAKING HUB: MODE SELECTION & JOIN MATCH (DOUBLE WIDTH) ── */}
         <div className="lg:col-span-6 flex flex-col h-full">
-          <div className="bg-white/[0.08] backdrop-blur-xl border border-white/12 rounded-[20px] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between h-full min-h-[380px] sm:min-h-[400px]">
+          <div className="bg-white/[0.08] backdrop-blur-xl border border-white/12 rounded-[20px] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between h-full lg:min-h-[400px]">
             <div className="absolute inset-0 ring-inset rounded-[20px] pointer-events-none" />
             <div className="absolute -top-10 -right-10 w-28 h-28 bg-[#9E00F6]/10 rounded-full blur-2xl pointer-events-none" />
             <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-[#00FFE9]/10 rounded-full blur-2xl pointer-events-none" />
 
-            <div className="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4 relative z-10">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5 mb-4 relative z-10">
               <div className="flex items-center gap-2.5">
                 <Swords className="text-[#FFA249] fill-[#FFA249] shrink-0" size={24} />
                 <h3 className="text-base sm:text-lg font-bold font-display uppercase tracking-wide text-white">Find a Match</h3>
@@ -870,7 +870,7 @@ export default function MatchmakingPanel({
 
         {/* ── 3. RIGHT SECTION: BATTLE STATS & QUADRANT DOSSIER ──────────────── */}
         <div id="battle-stats-panel" className="lg:col-span-3 flex flex-col h-full">
-          <div className="bg-white/[0.08] backdrop-blur-xl border border-white/12 rounded-[20px] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between h-full min-h-[380px] sm:min-h-[400px]">
+          <div className="bg-white/[0.08] backdrop-blur-xl border border-white/12 rounded-[20px] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between h-full lg:min-h-[400px]">
             <div className="absolute bottom-0 right-0 w-28 h-28 bg-[#00FFE9]/10 rounded-full blur-xl pointer-events-none" />
 
             <div>

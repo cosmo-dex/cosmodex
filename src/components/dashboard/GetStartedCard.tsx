@@ -75,10 +75,10 @@ export default function GetStartedCard({ enrollments = [] }: GetStartedCardProps
 
   return (
     <div id="tour-courses" className="flex flex-col">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h2 className="text-xl font-bold font-display text-white tracking-wide">Continue Learning</h2>
         {enrollments.length > 1 && (
-          <div className="flex bg-white/5 p-1 rounded-lg border border-white/10">
+          <div className="flex flex-wrap bg-white/5 p-1 rounded-lg border border-white/10 w-fit max-w-full">
             {enrollments.map((e, idx) => {
               const s = getLanguageStyle(e.languageCode);
               return (
@@ -106,13 +106,13 @@ export default function GetStartedCard({ enrollments = [] }: GetStartedCardProps
         />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 relative z-10 gap-4">
-          <div className="flex items-center gap-4">
-            <div className={`w-16 h-16 rounded-xl ${style.bg} flex items-center justify-center p-3 transition-colors duration-300 border border-white/5`}>
+          <div className="flex items-center gap-4 min-w-0">
+            <div className={`w-16 h-16 shrink-0 rounded-xl ${style.bg} flex items-center justify-center p-3 transition-colors duration-300 border border-white/5`}>
               <Icon size={32} color={style.color} />
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-white transition-all duration-300">{selected.languageName}</h3>
-              <p className="text-sm text-white/50 mt-1 transition-all duration-300">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-xl font-bold text-white transition-all duration-300 truncate">{selected.languageName}</h3>
+              <p className="text-sm text-white/50 mt-1 transition-all duration-300 truncate">
                 {selected.currentModuleTitle ?? 'Continue your journey'}
               </p>
             </div>
@@ -133,7 +133,7 @@ export default function GetStartedCard({ enrollments = [] }: GetStartedCardProps
               style={{ width: `${progress}%` }}
             />
           </div>
-          <span className="text-xs font-bold text-white/70 min-w-[90px] text-right font-mono transition-all duration-300">
+          <span className="text-xs font-bold text-white/70 shrink-0 sm:min-w-[90px] text-right font-mono transition-all duration-300">
             {progress}% Complete
           </span>
         </div>

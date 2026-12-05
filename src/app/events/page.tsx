@@ -59,6 +59,7 @@ function CosmoDropdown({
   onToggle,
   onClose,
   onChange,
+  alignRightOnMobile = false,
 }: {
   label: string;
   value: string;
@@ -67,6 +68,7 @@ function CosmoDropdown({
   onToggle: () => void;
   onClose: () => void;
   onChange: (key: string) => void;
+  alignRightOnMobile?: boolean;
 }) {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const selectedOption = options.find(o => o.key === value) || options[0];
@@ -92,7 +94,7 @@ function CosmoDropdown({
   }, [isOpen, onClose]);
 
   return (
-    <div ref={dropdownRef} className="relative inline-block text-left z-40">
+    <div ref={dropdownRef} className={`relative inline-block text-left ${isOpen ? 'z-50' : 'z-10'}`}>
       <button
         onClick={onToggle}
         className={`group flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-sans font-bold transition-all cursor-pointer border backdrop-blur-md ${isSelected
@@ -117,7 +119,7 @@ function CosmoDropdown({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.95 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="absolute left-0 mt-2 w-56 rounded-xl bg-[#090e1a] border border-[#22314e] backdrop-blur-3xl shadow-[0_20px_60px_rgba(0,0,0,0.95)] p-1.5 z-50 flex flex-col gap-0.5 max-h-64 overflow-y-auto"
+            className={`absolute ${alignRightOnMobile ? 'right-0 sm:right-auto sm:left-0' : 'left-0'} mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl bg-[#090e1a] border border-[#22314e] backdrop-blur-3xl shadow-[0_20px_60px_rgba(0,0,0,0.95)] p-1.5 z-50 flex flex-col gap-0.5 max-h-64 overflow-y-auto`}
           >
             {options.map(opt => {
               const active = opt.key === value;
@@ -390,7 +392,7 @@ export default function EventsPage() {
       <div className="relative z-10 pt-28 pb-24 px-4 sm:px-8 max-w-[1140px] mx-auto space-y-12 flex-1 w-full">
         {/* Main Heading Section */}
         <div className="text-center border-b border-white/10 pb-8 space-y-4">
-          <h1 className="text-5xl sm:text-7xl md:text-8xl font-display font-black tracking-wider text-white filter drop-shadow-[0_0_30px_rgba(232,115,195,0.4)]">
+          <h1 className="text-4xl sm:text-7xl md:text-8xl font-display font-black tracking-wider text-white filter drop-shadow-[0_0_30px_rgba(232,115,195,0.4)]">
             Cosmo<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6]">Events</span>
           </h1>
 
@@ -462,6 +464,7 @@ export default function EventsPage() {
                 onToggle={() => toggleDropdown('status')}
                 onClose={closeDropdown}
                 onChange={val => { setStatusFilter(val); setPage(1); }}
+                alignRightOnMobile
               />
 
               <CosmoDropdown
@@ -472,6 +475,7 @@ export default function EventsPage() {
                 onToggle={() => toggleDropdown('mode')}
                 onClose={closeDropdown}
                 onChange={val => { setParticipationFilter(val); setPage(1); }}
+                alignRightOnMobile
               />
 
               {hasActiveFilters && (
@@ -556,17 +560,17 @@ export default function EventsPage() {
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="px-6 py-2.5 rounded-xl text-sm font-sans font-bold text-white/70 bg-[#131d31] border border-[#22314e] hover:bg-[#1b2942] hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+                className="px-4 sm:px-6 py-2.5 rounded-xl text-sm font-sans font-bold text-white/70 bg-[#131d31] border border-[#22314e] hover:bg-[#1b2942] hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
               >
                 ← Previous
               </button>
-              <span className="text-sm font-sans font-bold text-[#94a3b8] px-3">
+              <span className="text-xs sm:text-sm font-sans font-bold text-[#94a3b8] px-2 sm:px-3 whitespace-nowrap">
                 Page {page} of {totalPages}
               </span>
               <button
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className="px-6 py-2.5 rounded-xl text-sm font-sans font-bold text-white/70 bg-[#131d31] border border-[#22314e] hover:bg-[#1b2942] hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+                className="px-4 sm:px-6 py-2.5 rounded-xl text-sm font-sans font-bold text-white/70 bg-[#131d31] border border-[#22314e] hover:bg-[#1b2942] hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
               >
                 Next →
               </button>

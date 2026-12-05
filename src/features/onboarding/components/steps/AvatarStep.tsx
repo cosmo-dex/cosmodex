@@ -19,17 +19,17 @@ export default function AvatarStep({ data, onNext, onBack, updateData }: AvatarS
   };
 
   return (
-    <div className="cosmo-glass p-8 sm:p-12 w-full max-w-2xl mx-auto">
-      <button onClick={onBack} className="absolute left-6 top-6 text-white/50 hover:text-white transition-colors">
+    <div className="cosmo-glass relative p-5 pt-14 sm:p-12 w-full max-w-2xl mx-auto">
+      <button onClick={onBack} className="absolute left-5 top-5 sm:left-6 sm:top-6 p-1.5 -m-1.5 text-white/50 hover:text-white transition-colors cursor-pointer" aria-label="Go back">
         <ArrowLeft size={20} />
       </button>
 
-      <div className="text-center mb-10 mt-2">
+      <div className="text-center mb-6 sm:mb-10 mt-2">
         <h1 className="text-2xl font-display font-bold mb-2">Select Hologram</h1>
         <p className="text-cosmo-text-muted text-sm">Choose your visual representation.</p>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-4 sm:gap-6 mb-10">
+      <div className="flex flex-wrap justify-center gap-3 sm:gap-6 mb-8 sm:mb-10">
         {AVATARS.map((avatar, i) => {
           const isSelected = data.avatarId === avatar.id;
           return (
@@ -44,7 +44,7 @@ export default function AvatarStep({ data, onNext, onBack, updateData }: AvatarS
               }`}
             >
               <div className={`absolute inset-0 rounded-2xl bg-white transition-opacity ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-20'}`} />
-              <div className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl ${avatar.cls} flex items-center justify-center p-1 overflow-hidden`}>
+              <div className={`relative w-16 h-16 sm:w-24 sm:h-24 rounded-xl ${avatar.cls} flex items-center justify-center p-1 overflow-hidden`}>
                 <div className="relative w-full h-full rounded-lg overflow-hidden flex items-center justify-center">
                   <Image
                     src={avatar.image}

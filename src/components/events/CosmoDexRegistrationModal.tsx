@@ -617,7 +617,7 @@ export default function CosmoDexRegistrationModal({
                   )}
 
                   {(cfg.degree.enabled || cfg.year_of_study.enabled) && (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {cfg.degree.enabled && (
                         <div>
                           <label className="text-xs font-bold text-white/70 mb-1 block">
@@ -901,7 +901,7 @@ export default function CosmoDexRegistrationModal({
                     <Users size={16} className="text-[#E873C3]" /> Team Setup
                   </h3>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => setTeamAction('create')}

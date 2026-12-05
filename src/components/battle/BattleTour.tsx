@@ -61,14 +61,13 @@ function getTooltipPosition(
   tooltipWidth: number,
   tooltipHeight: number
 ): { top: number; left: number } {
+  const padding = 16;
   if (!targetRect) {
     return {
-      top: window.innerHeight / 2 - tooltipHeight / 2,
-      left: window.innerWidth / 2 - tooltipWidth / 2,
+      top: Math.max(padding, window.innerHeight / 2 - tooltipHeight / 2),
+      left: Math.max(padding, window.innerWidth / 2 - tooltipWidth / 2),
     };
   }
-
-  const padding = 16;
   const arrowGap = 14;
   let top = 0;
   let left = 0;
@@ -162,6 +161,12 @@ export default function BattleTour() {
     const el = document.getElementById(step.targetId);
     if (el) {
       const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        setTargetRect(null);
+        const tw = Math.min(480, window.innerWidth - 32);
+        setTooltipPos(getTooltipPosition(null, 'center', tw, 280));
+        return;
+      }
       setTargetRect(rect);
 
       // Scroll into view if needed
@@ -172,14 +177,14 @@ export default function BattleTour() {
         requestAnimationFrame(() => {
           const newRect = el.getBoundingClientRect();
           setTargetRect(newRect);
-          const tw = tooltipRef.current?.offsetWidth || 380;
+          const tw = tooltipRef.current?.offsetWidth || Math.min(380, window.innerWidth - 32);
           const th = tooltipRef.current?.offsetHeight || 220;
           setTooltipPos(getTooltipPosition(newRect, step.position, tw, th));
         });
         return;
       }
 
-      const tw = tooltipRef.current?.offsetWidth || 380;
+      const tw = tooltipRef.current?.offsetWidth || Math.min(380, window.innerWidth - 32);
       const th = tooltipRef.current?.offsetHeight || 220;
       setTooltipPos(getTooltipPosition(rect, step.position, tw, th));
     } else {
@@ -349,7 +354,7 @@ export default function BattleTour() {
               )}
 
               {/* Step dots + Navigation */}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 {/* Step dots */}
                 <div className="flex items-center gap-1.5">
                   {TOUR_STEPS.map((_, i) => (

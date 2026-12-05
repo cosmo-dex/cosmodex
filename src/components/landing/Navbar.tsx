@@ -106,7 +106,7 @@ export default function Navbar() {
           transform: "none",
           zIndex: 50,
           width: isMobile ? "calc(100vw - 32px)" : "fit-content",
-          minWidth: isMobile ? "auto" : "580px",
+          minWidth: isMobile ? "0" : "580px",
           transition: "top 0.4s cubic-bezier(0.16,1,0.3,1)",
         }}
       >
@@ -261,16 +261,23 @@ export default function Navbar() {
       <AnimatePresence>
         {menuOpen && isMobile && (
           <>
+            <div
+              style={{
+                position: "fixed", top: "84px", left: 0, right: 0,
+                display: "flex", justifyContent: "center",
+                zIndex: 49, pointerEvents: "none",
+              }}
+            >
             <motion.div
               initial={{ opacity: 0, y: -10, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               style={{
-                position: "fixed", top: "84px", left: "50%",
-                transform: "translateX(-50%)",
                 width: "min(calc(100vw - 32px), 360px)",
-                zIndex: 49,
+                maxHeight: "calc(100dvh - 104px)",
+                overflowY: "auto",
+                pointerEvents: "auto",
                 background: "rgba(5,5,8,0.95)",
                 backdropFilter: "blur(32px)", WebkitBackdropFilter: "blur(32px)",
                 border: "1px solid rgba(255,255,255,0.09)",
@@ -330,6 +337,7 @@ export default function Navbar() {
                 ✦ Sign Up Free
               </a>
             </motion.div>
+            </div>
 
             {/* backdrop */}
             <motion.div

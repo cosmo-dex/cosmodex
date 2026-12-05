@@ -60,8 +60,8 @@ export default function ExperienceStep({ data, onNext, onBack, updateData }: Exp
   };
 
   return (
-    <div className="cosmo-glass p-8 sm:p-12 w-full max-w-2xl mx-auto flex flex-col pt-16">
-      <button onClick={onBack} className="absolute left-6 top-6 text-white/50 hover:text-white transition-colors">
+    <div className="cosmo-glass relative p-5 pt-14 sm:p-12 w-full max-w-2xl mx-auto flex flex-col sm:pt-16">
+      <button onClick={onBack} className="absolute left-5 top-5 sm:left-6 sm:top-6 p-1.5 -m-1.5 text-white/50 hover:text-white transition-colors cursor-pointer" aria-label="Go back">
         <ArrowLeft size={20} />
       </button>
 
@@ -104,7 +104,7 @@ export default function ExperienceStep({ data, onNext, onBack, updateData }: Exp
                   e.currentTarget.style.transform = 'translateY(0)';
                 }
               }}
-              className="w-full text-left p-5 rounded-[20px] border flex items-center gap-5 transition-all duration-300 relative overflow-hidden group backdrop-blur-sm"
+              className="w-full text-left p-3.5 sm:p-5 rounded-[20px] border flex items-center gap-3.5 sm:gap-5 transition-all duration-300 relative overflow-hidden group backdrop-blur-sm"
             >
               {isSelected && (
                 <motion.div 
@@ -120,7 +120,7 @@ export default function ExperienceStep({ data, onNext, onBack, updateData }: Exp
                   borderColor: isSelected ? colors.iconBorder : 'rgba(255, 255, 255, 0.1)',
                   color: isSelected ? colors.iconText : 'rgba(255, 255, 255, 0.4)',
                 }}
-                className="p-4 rounded-xl backdrop-blur-md border transition-all"
+                className="p-3 sm:p-4 rounded-xl backdrop-blur-md border transition-all shrink-0"
                 onMouseEnter={(e) => {
                   if (!isSelected) {
                     e.currentTarget.style.background = colors.iconBg;

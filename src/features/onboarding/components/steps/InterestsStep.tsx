@@ -41,8 +41,8 @@ export default function InterestsStep({ data, onNext, onBack, updateData }: Inte
   };
 
   return (
-    <div className="cosmo-glass p-8 sm:p-12 w-full max-w-3xl mx-auto pt-16">
-      <button onClick={onBack} className="absolute left-6 top-6 text-white/50 hover:text-white transition-colors">
+    <div className="cosmo-glass relative p-5 pt-14 sm:p-12 w-full max-w-3xl mx-auto sm:pt-16">
+      <button onClick={onBack} className="absolute left-5 top-5 sm:left-6 sm:top-6 p-1.5 -m-1.5 text-white/50 hover:text-white transition-colors cursor-pointer" aria-label="Go back">
         <ArrowLeft size={20} />
       </button>
 

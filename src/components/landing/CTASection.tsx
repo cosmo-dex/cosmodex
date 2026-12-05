@@ -347,6 +347,7 @@ export default function CTASection() {
                   {i < 2 && (
                     <div
                       key={`sep-${i}`}
+                      className="hidden sm:block"
                       style={{
                         width: "1px",
                         height: "32px",

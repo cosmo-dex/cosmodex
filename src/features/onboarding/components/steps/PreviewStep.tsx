@@ -14,9 +14,9 @@ export default function PreviewStep({ data, onNext, onBack }: PreviewStepProps) 
   const avatar = AVATARS.find(a => a.id === data.avatarId) || AVATARS[0];
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="absolute top-0 left-[-40px] pointer-events-auto">
-        <button onClick={onBack} className="p-3 bg-black/40 backdrop-blur-md rounded-full text-white/50 hover:text-white hover:bg-black/60 transition-colors border border-white/10">
+    <div className="flex flex-col items-center relative">
+      <div className="self-start mb-3 sm:mb-0 sm:absolute sm:top-0 sm:left-[-40px] pointer-events-auto">
+        <button onClick={onBack} className="p-3 bg-black/40 backdrop-blur-md rounded-full text-white/50 hover:text-white hover:bg-black/60 transition-colors border border-white/10 cursor-pointer" aria-label="Go back">
           <ArrowLeft size={20} />
         </button>
       </div>
@@ -72,7 +72,7 @@ export default function PreviewStep({ data, onNext, onBack }: PreviewStepProps) 
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.3 }}
         onClick={onNext}
-        className="cosmo-btn-primary mt-10 px-10 py-5 w-full max-w-xs text-base"
+        className="cosmo-btn-primary mt-6 sm:mt-10 px-8 sm:px-10 py-4 sm:py-5 w-full max-w-xs text-base"
       >
         Continue Journey <ArrowRight size={18} />
       </motion.button>

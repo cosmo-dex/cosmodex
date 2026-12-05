@@ -36,13 +36,13 @@ export default function Mascot() {
     const updateConstraints = () => {
       if (typeof window !== "undefined") {
         const padding = 16;
-        const width = containerRef.current?.offsetWidth || 130;
-        const height = containerRef.current?.offsetHeight || 173;
+        const width = containerRef.current?.offsetWidth || (window.innerWidth < 640 ? 110 : 130);
+        const height = containerRef.current?.offsetHeight || (window.innerWidth < 640 ? 146 : 173);
         setDragConstraints({
-          left: -(window.innerWidth - width - padding * 2),
-          right: padding,
-          top: -(window.innerHeight - height - padding * 2),
-          bottom: padding,
+          left: -Math.max(0, window.innerWidth - width - padding * 2),
+          right: 0,
+          top: -Math.max(0, window.innerHeight - height - padding * 2),
+          bottom: 0,
         });
       }
     };
@@ -243,7 +243,7 @@ export default function Mascot() {
     return (
       <button
         onClick={() => setIsMascotHidden(false)}
-        className="fixed bottom-4 right-4 z-40 p-2.5 rounded-full bg-[#120726]/90 border border-purple-500/40 text-purple-300 hover:text-white hover:border-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.3)] backdrop-blur-md transition-all duration-200 cursor-pointer flex items-center gap-1.5 text-xs font-mono"
+        className="fixed bottom-4 right-4 z-40 min-h-[44px] min-w-[44px] justify-center p-3 sm:min-h-0 sm:min-w-0 sm:p-2.5 rounded-full bg-[#120726]/90 border border-purple-500/40 text-purple-300 hover:text-white hover:border-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.3)] backdrop-blur-md transition-all duration-200 cursor-pointer flex items-center gap-1.5 text-xs font-mono"
         title="Open Cosmo Assistant"
       >
         <span className="text-sm">👾</span>
@@ -274,7 +274,7 @@ export default function Mascot() {
             e.stopPropagation();
             setIsMascotHidden(true);
           }}
-          className="absolute -top-2 -right-2 z-50 w-5 h-5 rounded-full bg-black/80 border border-white/30 text-white/70 hover:text-white hover:bg-black flex items-center justify-center text-xs cursor-pointer shadow-md transition-all opacity-80 group-hover:opacity-100"
+          className="absolute -top-3 -right-2 sm:-top-2 sm:-right-2 z-50 w-8 h-8 sm:w-5 sm:h-5 rounded-full bg-black/80 border border-white/30 text-white/70 hover:text-white hover:bg-black flex items-center justify-center text-xs cursor-pointer shadow-md transition-all opacity-90 sm:opacity-80 group-hover:opacity-100"
           title="Minimize mascot"
         >
           ✕

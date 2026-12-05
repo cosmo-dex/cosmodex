@@ -66,8 +66,9 @@ export default function NavbarOriginal() {
 
         {/* ── Mobile Menu Toggle ── */}
         <button
-          className="md:hidden p-2 text-white/70 hover:text-white"
-          onClick={() => setMobileOpen(true)}
+          className="md:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/70 hover:text-white"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-label={mobileOpen ? "Close menu" : "Open menu"}
         >
           {mobileOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
@@ -81,7 +82,7 @@ export default function NavbarOriginal() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="absolute top-16 left-0 w-full bg-[#1A1525]/95 backdrop-blur-xl border-b border-white/10 p-4 md:hidden flex flex-col gap-2"
+            className="absolute top-16 left-0 w-full max-h-[calc(100dvh-4rem)] overflow-y-auto bg-[#1A1525]/95 backdrop-blur-xl border-b border-white/10 p-4 md:hidden flex flex-col gap-2"
           >
             {NAV_LINKS.map((link) => (
               <a

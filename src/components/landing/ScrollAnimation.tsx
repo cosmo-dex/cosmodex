@@ -416,6 +416,7 @@ export default function ScrollAnimation() {
             justifyContent: "center",
             background: "#050508",
             gap: "0",
+            overflow: "hidden",
           }}
         >
           {/* Ambient loader glow */}

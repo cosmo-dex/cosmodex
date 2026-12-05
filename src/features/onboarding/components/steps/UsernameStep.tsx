@@ -60,8 +60,8 @@ export default function UsernameStep({ data, onNext, onBack, updateData }: Usern
   };
 
   return (
-    <div className="cosmo-glass p-8 sm:p-12 w-full">
-      <button onClick={onBack} className="absolute left-6 top-6 text-white/50 hover:text-white transition-colors">
+    <div className="cosmo-glass relative p-5 pt-14 sm:p-12 w-full">
+      <button onClick={onBack} className="absolute left-5 top-5 sm:left-6 sm:top-6 p-1.5 -m-1.5 text-white/50 hover:text-white transition-colors cursor-pointer" aria-label="Go back">
         <ArrowLeft size={20} />
       </button>
 
@@ -85,7 +85,7 @@ export default function UsernameStep({ data, onNext, onBack, updateData }: Usern
             }}
             onBlur={() => setIsTyping(false)}
             placeholder="e.g. starweaver_99"
-            className="cosmo-input font-mono text-center text-xl tracking-wider py-5"
+            className="cosmo-input font-mono text-center text-lg sm:text-xl tracking-wider py-4 sm:py-5 pr-12 pl-12"
           />
           <div className="absolute right-4 top-1/2 -translate-y-1/2">
             {!isTyping && !isChecking && username.length > 0 && (

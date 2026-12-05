@@ -1601,7 +1601,7 @@ export default function EventDetailPage() {
                 <div className="bg-white/[0.03] border border-white/10 rounded-2xl overflow-hidden backdrop-blur-md">
                   {/* Sub-tab Navigation if Battle Arena is enabled */}
                   {isBattleArenaEnabled && (
-                    <div className="px-6 pt-4 pb-0 border-b border-white/10 flex items-center gap-3">
+                    <div className="px-4 sm:px-6 pt-4 pb-0 border-b border-white/10 flex items-center gap-3 overflow-x-auto scrollbar-none">
                       <button
                         onClick={() => setLeaderboardSubTab('battle')}
                         className={`pb-3 px-2 text-xs font-bold transition-all flex items-center gap-2 border-b-2 cursor-pointer ${
@@ -1630,7 +1630,7 @@ export default function EventDetailPage() {
                   {/* Battle Arena Standings View */}
                   {isBattleArenaEnabled && leaderboardSubTab === 'battle' ? (
                     <div>
-                      <div className="px-6 py-4 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="px-4 sm:px-6 py-4 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                           <h2 className="text-xs font-bold text-white/60 uppercase tracking-widest" style={modernHeadingStyle}>
                             {battleLeaderboardData?.rankingType === 'team'
@@ -1682,7 +1682,7 @@ export default function EventDetailPage() {
                             return (
                               <div key={entry.teamId || entry.userId || i} className="flex flex-col">
                                 <div
-                                  className={`flex items-center gap-4 px-6 py-4 transition-colors ${
+                                  className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 transition-colors ${
                                     entry.rank <= 3 ? 'bg-white/[0.02]' : ''
                                   } ${isTeam && entry.members && entry.members.length > 0 ? 'cursor-pointer hover:bg-white/[0.04]' : ''}`}
                                   onClick={() => {
@@ -1691,56 +1691,58 @@ export default function EventDetailPage() {
                                     }
                                   }}
                                 >
-                                  <span
-                                    className="text-lg font-black w-8 text-center font-mono"
-                                    style={{
-                                      color:
-                                        entry.rank === 1
-                                          ? '#FFD700'
-                                          : entry.rank === 2
-                                          ? '#C0C0C0'
-                                          : entry.rank === 3
-                                          ? '#CD7F32'
-                                          : '#6b7280',
-                                    }}
-                                  >
-                                    #{entry.rank}
-                                  </span>
-                                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FF416C]/20 to-[#8A2387]/20 border border-[#FF416C]/30 flex items-center justify-center text-xs font-black text-white shrink-0">
-                                    {initialChar}
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="text-sm font-bold text-white truncate">{displayName}</span>
-                                      {isTeam && typeof entry.memberCount === 'number' && (
-                                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-white/70 border border-white/10">
-                                          {entry.memberCount} member{entry.memberCount > 1 ? 's' : ''}
+                                  <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                                    <span
+                                      className="text-lg font-black w-8 text-center font-mono shrink-0"
+                                      style={{
+                                        color:
+                                          entry.rank === 1
+                                            ? '#FFD700'
+                                            : entry.rank === 2
+                                            ? '#C0C0C0'
+                                            : entry.rank === 3
+                                            ? '#CD7F32'
+                                            : '#6b7280',
+                                      }}
+                                    >
+                                      #{entry.rank}
+                                    </span>
+                                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FF416C]/20 to-[#8A2387]/20 border border-[#FF416C]/30 flex items-center justify-center text-xs font-black text-white shrink-0">
+                                      {initialChar}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-sm font-bold text-white truncate">{displayName}</span>
+                                        {isTeam && typeof entry.memberCount === 'number' && (
+                                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-white/70 border border-white/10">
+                                            {entry.memberCount} member{entry.memberCount > 1 ? 's' : ''}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-2 mt-1 text-[11px] text-white/50 flex-wrap">
+                                        <span className="text-emerald-400 font-semibold font-mono">
+                                          {entry.wins}W
                                         </span>
-                                      )}
-                                    </div>
-                                    <div className="flex items-center gap-2 mt-1 text-[11px] text-white/50 flex-wrap">
-                                      <span className="text-emerald-400 font-semibold font-mono">
-                                        {entry.wins}W
-                                      </span>
-                                      <span>&bull;</span>
-                                      <span className="text-amber-300 font-semibold font-mono">
-                                        {entry.draws}D
-                                      </span>
-                                      <span>&bull;</span>
-                                      <span className="text-rose-400 font-semibold font-mono">
-                                        {entry.losses}L
-                                      </span>
-                                      <span>&bull;</span>
-                                      <span className="font-mono text-cyan-300">
-                                        {entry.winRate}% win rate
-                                      </span>
-                                      <span className="text-white/30 font-mono">
-                                        ({entry.completedMatches} match{entry.completedMatches === 1 ? '' : 'es'})
-                                      </span>
+                                        <span>&bull;</span>
+                                        <span className="text-amber-300 font-semibold font-mono">
+                                          {entry.draws}D
+                                        </span>
+                                        <span>&bull;</span>
+                                        <span className="text-rose-400 font-semibold font-mono">
+                                          {entry.losses}L
+                                        </span>
+                                        <span>&bull;</span>
+                                        <span className="font-mono text-cyan-300">
+                                          {entry.winRate}% win rate
+                                        </span>
+                                        <span className="text-white/30 font-mono">
+                                          ({entry.completedMatches} match{entry.completedMatches === 1 ? '' : 'es'})
+                                        </span>
+                                      </div>
                                     </div>
                                   </div>
-                                  <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                                    <div className="flex items-center gap-1.5 text-[10px] font-mono">
+                                  <div className="pl-11 sm:pl-0 text-left sm:text-right shrink-0 flex flex-col items-start sm:items-end gap-1">
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                                       <span className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20">
                                         Code: {entry.coding?.wins ?? entry.wins}W/{entry.coding?.draws ?? entry.draws}D/{entry.coding?.losses ?? entry.losses}L
                                       </span>
@@ -1759,7 +1761,7 @@ export default function EventDetailPage() {
 
                                 {/* Expanded Member Breakdown for Team Events */}
                                 {isTeam && isExpanded && entry.members && (
-                                  <div className="bg-black/30 border-t border-white/[0.04] px-14 py-3 flex flex-col gap-2">
+                                  <div className="bg-black/30 border-t border-white/[0.04] px-4 sm:px-14 py-3 flex flex-col gap-2">
                                     <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">
                                       Member Match Contributions:
                                     </span>
@@ -1889,7 +1891,7 @@ export default function EventDetailPage() {
 
         {/* Right Sticky Sidebar */}
         <div className="lg:w-80 shrink-0">
-          <div className="sticky top-24 flex flex-col gap-4">
+          <div className="lg:sticky lg:top-24 flex flex-col gap-4">
             {/* Main Action Card */}
             <div className="bg-[#0c0818] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4" style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.5)' }}>
               {/* Prize Pool Header */}
@@ -2052,7 +2054,7 @@ export default function EventDetailPage() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-[#0b0717] border border-amber-500/30 rounded-3xl p-6 sm:p-8 max-w-md w-full flex flex-col gap-5 shadow-2xl relative overflow-hidden"
+              className="bg-[#0b0717] border border-amber-500/30 rounded-3xl p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto flex flex-col gap-5 shadow-2xl relative"
             >
               {/* Background ambient glow */}
               <div className="absolute top-0 right-0 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
