@@ -115,9 +115,26 @@ export default function SubmitProjectPage() {
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
 
+  const getAuthRequestHeaders = useCallback(() => {
+    const headers: Record<string, string> = {};
+    if (typeof window !== 'undefined' && eventId) {
+      const unlockToken = sessionStorage.getItem(`event_unlock_${eventId}`);
+      if (unlockToken) {
+        headers['x-unlock-token'] = unlockToken;
+      }
+      const regEmail = sessionStorage.getItem(`event_reg_email_${eventId}`);
+      if (regEmail) {
+        headers['x-user-email'] = regEmail;
+      }
+    }
+    return headers;
+  }, [eventId]);
+
   const fetchEventData = useCallback(async () => {
     try {
-      const eventRes = await fetch(`/api/events/${eventId}`);
+      const eventRes = await fetch(`/api/events/${eventId}`, {
+        headers: getAuthRequestHeaders(),
+      });
       if (eventRes.ok) {
         const data = await eventRes.json();
         setEventTitle(data.event?.title || '');
@@ -154,7 +171,7 @@ export default function SubmitProjectPage() {
     } finally {
       setLoading(false);
     }
-  }, [eventId, selectedLanguage]);
+  }, [eventId, selectedLanguage, getAuthRequestHeaders]);
 
   useEffect(() => { fetchEventData(); }, [fetchEventData]);
 
@@ -179,7 +196,10 @@ export default function SubmitProjectPage() {
     try {
       const res = await fetch(`/api/events/${eventId}/submit`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          ...getAuthRequestHeaders(),
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           submission_url: submissionUrl,
           demo_url: demoUrl,
@@ -211,7 +231,10 @@ export default function SubmitProjectPage() {
     try {
       const res = await fetch(`/api/events/${eventId}/submit`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          ...getAuthRequestHeaders(),
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           submission_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/events/${eventId}/submission`,
           mcqAnswers,

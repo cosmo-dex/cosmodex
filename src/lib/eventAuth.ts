@@ -12,6 +12,21 @@ export interface EventUserSession {
 }
 
 export async function getEventUserSession(req: NextRequest): Promise<EventUserSession | null> {
+  // 0. Check Authorization Bearer token
+  const authHeader = req.headers.get('authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    const bearerToken = authHeader.substring(7).trim();
+    const user = await verifySession(bearerToken);
+    if (user?.userId) {
+      return {
+        userId: user.userId,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+      };
+    }
+  }
+
   // 1. Check custom session cookie
   const userCookie = req.cookies.get(USER_SESSION_COOKIE);
   if (userCookie?.value) {

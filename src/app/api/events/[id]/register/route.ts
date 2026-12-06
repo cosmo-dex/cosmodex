@@ -523,6 +523,15 @@ export async function POST(
   const decodedId = decodeURIComponent(id).trim();
   const body = await req.json().catch(() => ({}));
 
+  // 1. Direct Prisma DB handling first (fast & works when port 3002 backend is not running)
+  try {
+    const result = await handleDatabaseRegistration(req, decodedId, body);
+    return NextResponse.json(result.data, { status: result.status });
+  } catch (dbErr) {
+    console.error(`[POST /api/events/${id}/register DB first] Error:`, dbErr);
+  }
+
+  // 2. Fallback to external backend only if DB path threw unexpectedly
   try {
     const authHeaders = await getEventAuthHeaders(req);
     const unlockToken = req.headers.get('x-unlock-token');
@@ -545,19 +554,9 @@ export async function POST(
     });
     clearTimeout(timeoutId);
 
-    if (res.ok || res.status < 500) {
-      const data = await res.json();
-      return NextResponse.json(data, { status: res.status });
-    }
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
   } catch {
-    // Backend service unreachable, timed out, or connection refused -> fallback to Prisma DB
-  }
-
-  try {
-    const result = await handleDatabaseRegistration(req, decodedId, body);
-    return NextResponse.json(result.data, { status: result.status });
-  } catch (dbErr) {
-    console.error(`[POST /api/events/${id}/register DB fallback] Error:`, dbErr);
     return NextResponse.json({ error: 'Failed to process registration' }, { status: 500 });
   }
 }
@@ -569,6 +568,19 @@ export async function DELETE(
   const { id } = await params;
   const decodedId = decodeURIComponent(id).trim();
 
+  // 1. Direct Prisma DB handling first
+  try {
+    const result = await handleDatabaseWithdrawal(req, decodedId);
+    return NextResponse.json(result.data, { status: result.status });
+  } catch (dbErr: unknown) {
+    const error = dbErr as { message?: string } | null;
+    if (error?.message === 'NOT_FOUND') {
+      return NextResponse.json({ error: 'Registration not found' }, { status: 404 });
+    }
+    console.error(`[DELETE /api/events/${id}/register DB first] Error:`, dbErr);
+  }
+
+  // 2. Fallback to external backend only if DB path threw unexpectedly
   try {
     const authHeaders = await getEventAuthHeaders(req);
     const targetUrl = `${EVENT_BACKEND_URL}/api/events/${encodeURIComponent(decodedId)}/register`;
@@ -583,23 +595,9 @@ export async function DELETE(
     });
     clearTimeout(timeoutId);
 
-    if (res.ok || res.status < 500) {
-      const data = await res.json();
-      return NextResponse.json(data, { status: res.status });
-    }
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
   } catch {
-    // Backend service unreachable, timed out, or connection refused -> fallback to Prisma DB
-  }
-
-  try {
-    const result = await handleDatabaseWithdrawal(req, decodedId);
-    return NextResponse.json(result.data, { status: result.status });
-  } catch (dbErr: unknown) {
-    const error = dbErr as { message?: string } | null;
-    if (error?.message === 'NOT_FOUND') {
-      return NextResponse.json({ error: 'Registration not found' }, { status: 404 });
-    }
-    console.error(`[DELETE /api/events/${id}/register DB fallback] Error:`, dbErr);
     return NextResponse.json({ error: 'Failed to withdraw registration' }, { status: 500 });
   }
 }
