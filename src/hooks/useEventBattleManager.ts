@@ -91,10 +91,15 @@ export function useEventBattleManager({
   });
 
   const socketRef = useRef<ArenaSocket | null>(null);
+  const hasRequestedConnectRef = useRef(hasRequestedConnect);
   const isQueuedRef = useRef(isQueued);
   const queuedModeRef = useRef(queuedMode);
   const hasReportedCompletionRef = useRef<Record<string, boolean>>({});
   const onLeaderboardRefreshRef = useRef(onLeaderboardRefresh);
+
+  useEffect(() => {
+    hasRequestedConnectRef.current = hasRequestedConnect;
+  }, [hasRequestedConnect]);
 
   useEffect(() => {
     isQueuedRef.current = isQueued;
@@ -109,6 +114,8 @@ export function useEventBattleManager({
   }, [onLeaderboardRefresh]);
 
   const ensureConnected = useCallback(() => {
+    if (hasRequestedConnectRef.current) return;
+    hasRequestedConnectRef.current = true;
     setAuthLoading(true);
     setHasRequestedConnect(true);
   }, []);

@@ -91,14 +91,19 @@ export default function EventBattlePage() {
 
     const controller = new AbortController();
     const token = unlockToken || (typeof window !== 'undefined' ? sessionStorage.getItem(`event_unlock_${rawEventId}`) : '');
+    const storedEmail = typeof window !== 'undefined' ? sessionStorage.getItem(`event_reg_email_${rawEventId}`) : '';
     const headers: Record<string, string> = {
       'Cache-Control': 'no-cache, no-store, must-revalidate',
     };
     if (token) {
       headers['x-unlock-token'] = token;
     }
+    if (storedEmail) {
+      headers['x-user-email'] = storedEmail;
+    }
 
-    fetch(`/api/events/${encodeURIComponent(rawEventId)}`, {
+    const query = storedEmail ? `?email=${encodeURIComponent(storedEmail)}` : '';
+    fetch(`/api/events/${encodeURIComponent(rawEventId)}${query}`, {
       signal: controller.signal,
       headers,
     })
@@ -139,11 +144,12 @@ export default function EventBattlePage() {
   }, [rawEventId, unlockToken, dataRefreshKey]);
 
   // 2. Ensure Battle Socket connects when entering the battle page
+  const ensureBattleConnected = eventBattleContext?.ensureConnected;
   useEffect(() => {
-    if (eventBattleContext?.ensureConnected) {
-      eventBattleContext.ensureConnected();
+    if (ensureBattleConnected) {
+      ensureBattleConnected();
     }
-  }, [eventBattleContext]);
+  }, [ensureBattleConnected]);
 
   // 3. Mode validation and fallback
   const battleConfig = event?.submission_config?.battle_arena || event?.battle_arena;
