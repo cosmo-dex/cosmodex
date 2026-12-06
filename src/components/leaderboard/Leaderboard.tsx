@@ -103,24 +103,6 @@ export default function Leaderboard() {
   const top3 = players.slice(0, 3);
   const rest = players.slice(3);
 
-  // Only block whole page on initial load when no data exists yet
-  if (loading && entries.length === 0) {
-    return (
-      <main className="starfield relative flex min-h-screen items-center justify-center overflow-hidden">
-        <Starfield />
-        <div className="relative text-text-secondary">Loading leaderboard...</div>
-      </main>
-    );
-  }
-
-  if (error && entries.length === 0) {
-    return (
-      <main className="starfield relative flex min-h-screen items-center justify-center overflow-hidden">
-        <Starfield />
-        <div className="relative text-danger">{error}</div>
-      </main>
-    );
-  }
   return (
     <main className="starfield relative min-h-screen overflow-hidden px-4 pb-16 pt-16 md:pt-20">
       <Starfield />
@@ -210,7 +192,24 @@ export default function Leaderboard() {
 
         {/* Leaderboard Podium and Table */}
         <div key={`${scope}-${timeframe}`} className="w-full transition-opacity duration-200 ease-out">
-          {players.length > 0 ? (
+          {loading && entries.length === 0 ? (
+            <div className="mt-8 space-y-6 animate-pulse">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
+                <div className="h-44 rounded-2xl bg-white/[0.04] border border-white/10" />
+                <div className="h-52 rounded-2xl bg-white/[0.06] border border-white/15" />
+                <div className="h-44 rounded-2xl bg-white/[0.04] border border-white/10" />
+              </div>
+              <div className="space-y-2.5 max-w-4xl mx-auto">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="h-14 rounded-xl bg-white/[0.03] border border-white/[0.06]" />
+                ))}
+              </div>
+            </div>
+          ) : error && entries.length === 0 ? (
+            <div className="mt-12 text-center p-8 rounded-2xl border border-red-500/20 bg-red-500/5 max-w-lg mx-auto text-danger">
+              {error}
+            </div>
+          ) : players.length > 0 ? (
             <>
               <section className="mt-6 w-full md:mt-8" aria-label="Top three">
                 <Podium players={top3} />

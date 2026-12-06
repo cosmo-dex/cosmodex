@@ -506,34 +506,30 @@ export default function LearnPage() {
 
       {/* ── Top Edge-to-Edge Full Width Hero Banner ── */}
       <div className="relative z-10 pt-16 w-full mb-10">
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
+        <div
           className="relative w-full h-80 sm:h-[460px] lg:h-[520px] overflow-hidden border-b border-purple-500/20 shadow-[0_20px_60px_rgba(15,3,35,0.9)] bg-[#070312]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/space-hero-banner.webp"
             alt="CosmoDeX Space Banner"
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover pointer-events-none z-0"
           />
           <div className="absolute inset-0 bg-black/55 pointer-events-none z-10" />
 
           <div className="relative z-20 h-full w-full flex flex-col items-center justify-center text-center px-4">
-            <motion.h1
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.1 }}
+            <h1
               className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-display font-black tracking-wider text-white filter drop-shadow-[0_0_30px_rgba(232,115,195,0.4)]"
             >
               Cosmo<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6]">DeX</span>
-            </motion.h1>
+            </h1>
             <p className="text-xs sm:text-sm md:text-base font-sans text-white/80 tracking-widest uppercase mt-3 font-semibold drop-shadow-md">
               Coding Expedition Platform
             </p>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Main Content Container */}
