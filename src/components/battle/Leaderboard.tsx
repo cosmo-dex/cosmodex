@@ -67,7 +67,7 @@ export default function Leaderboard() {
 
   return (
     <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
         <h2 style={{ fontSize: '20px', fontWeight: 'bold', color: '#fff' }}>Leaderboard</h2>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
@@ -116,7 +116,8 @@ export default function Leaderboard() {
       ) : entries.length === 0 ? (
         <div style={{ padding: '24px', textAlign: 'center', color: '#888' }}>No leaderboard entries found</div>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', color: '#eee' }}>
+        <div className="w-full overflow-x-auto">
+        <table style={{ width: '100%', minWidth: '420px', borderCollapse: 'collapse', textAlign: 'left', color: '#eee' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid #333', color: '#aaa' }}>
               <th style={{ padding: '10px' }}>Rank</th>
@@ -138,6 +139,7 @@ export default function Leaderboard() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

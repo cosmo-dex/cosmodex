@@ -380,7 +380,7 @@ export default function ProfileContent({
   const winRate = totalBattles > 0 ? Math.round((arenaWins / totalBattles) * 100) : 0;
 
   return (
-    <div className="relative min-h-screen bg-[#080312] text-white">
+    <div className="relative min-h-screen bg-[#080312] text-white overflow-x-hidden">
       {/* Top Main Site Navbar */}
       <Navbar />
 
@@ -496,37 +496,37 @@ export default function ProfileContent({
                 </div>
 
                 {/* ── Stats Grid Integrated inside Main Left Card ── */}
-                <div className="mt-6 pt-6 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.03]">
-                    <div className="text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]">
+                <div className="mt-6 pt-6 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+                  <div className="flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border border-white/10 bg-white/[0.03] min-w-0">
+                    <div className="text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.6)] shrink-0">
                       <Zap size={20} fill="currentColor" />
                     </div>
-                    <div>
-                      <p className="font-bold text-white text-lg leading-none">{xpTotal.toLocaleString()}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-base sm:text-lg leading-none truncate">{xpTotal.toLocaleString()}</p>
                       <p className="text-[10px] font-mono uppercase tracking-wider text-white/50 mt-1">
                         Total XP
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.03]">
-                    <div className="text-[#E873C3] drop-shadow-[0_0_8px_rgba(232,115,195,0.6)]">
+                  <div className="flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border border-white/10 bg-white/[0.03] min-w-0">
+                    <div className="text-[#E873C3] drop-shadow-[0_0_8px_rgba(232,115,195,0.6)] shrink-0">
                       <Swords size={20} />
                     </div>
-                    <div>
-                      <p className="font-bold text-white text-lg leading-none">{codeElo.toLocaleString()}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-base sm:text-lg leading-none truncate">{codeElo.toLocaleString()}</p>
                       <p className="text-[10px] font-mono uppercase tracking-wider text-[#E873C3] mt-1">
                         Battle ELO
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.03]">
-                    <div className="text-[#CD7F32] drop-shadow-[0_0_8px_rgba(205,127,50,0.6)]">
+                  <div className="flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border border-white/10 bg-white/[0.03] min-w-0">
+                    <div className="text-[#CD7F32] drop-shadow-[0_0_8px_rgba(205,127,50,0.6)] shrink-0">
                       <Shield size={20} fill="currentColor" />
                     </div>
-                    <div>
-                      <p className="font-bold text-white text-sm leading-none mt-0.5">
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-xs sm:text-sm leading-none mt-0.5 truncate">
                         {rankLabel}
                       </p>
                       <p className="text-[10px] font-mono uppercase tracking-wider text-white/50 mt-1">
@@ -535,24 +535,24 @@ export default function ProfileContent({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.03]">
-                    <div className="text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]">
+                  <div className="flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border border-white/10 bg-white/[0.03] min-w-0">
+                    <div className="text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)] shrink-0">
                       <Award size={20} fill="currentColor" />
                     </div>
-                    <div>
-                      <p className="font-bold text-white text-lg leading-none">{badgeCount}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-base sm:text-lg leading-none truncate">{badgeCount}</p>
                       <p className="text-[10px] font-mono uppercase tracking-wider text-white/50 mt-1">
                         Badges
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-white/[0.03] col-span-2 sm:col-span-1">
-                    <div className="text-orange-500 drop-shadow-[0_0_8px_rgba(249,115,22,0.6)]">
+                  <div className="flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border border-white/10 bg-white/[0.03] col-span-2 sm:col-span-1 min-w-0">
+                    <div className="text-orange-500 drop-shadow-[0_0_8px_rgba(249,115,22,0.6)] shrink-0">
                       <Flame size={20} fill="currentColor" />
                     </div>
-                    <div>
-                      <p className="font-bold text-white text-lg leading-none">{streak}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-base sm:text-lg leading-none truncate">{streak}</p>
                       <p className="text-[10px] font-mono uppercase tracking-wider text-white/50 mt-1">
                         Day Streak
                       </p>
@@ -618,7 +618,7 @@ export default function ProfileContent({
                     {/* Code Battle ELO Card */}
                     <div className="p-5 rounded-2xl border border-purple-500/25 bg-gradient-to-br from-purple-950/30 via-white/[0.02] to-transparent relative overflow-hidden group hover:border-purple-500/40 transition-all">
                       <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/10 rounded-full blur-2xl pointer-events-none" />
-                      <div className="flex items-center justify-between mb-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <span className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-purple-300">
                           <Code2 size={16} className="text-purple-400" />
                           Code Battle Rating
@@ -641,7 +641,7 @@ export default function ProfileContent({
                     {/* MCQ Battle ELO Card */}
                     <div className="p-5 rounded-2xl border border-cyan-500/25 bg-gradient-to-br from-cyan-950/30 via-white/[0.02] to-transparent relative overflow-hidden group hover:border-cyan-500/40 transition-all">
                       <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-600/10 rounded-full blur-2xl pointer-events-none" />
-                      <div className="flex items-center justify-between mb-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <span className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-cyan-300">
                           <Brain size={16} className="text-cyan-400" />
                           MCQ Battle Rating
@@ -690,7 +690,7 @@ export default function ProfileContent({
             </div>
 
             {/* Right Column (Sidebar Badges, Skills, Socials) */}
-            <div className="w-full lg:w-[320px] xl:w-[350px] flex flex-col gap-6 mt-8 lg:mt-0 px-4 sm:px-0">
+            <div className="w-full lg:w-[320px] xl:w-[350px] flex flex-col gap-6 mt-2 lg:mt-0">
               {/* Badges & Achievements */}
               <div className="cosmo-glass-panel p-6 border border-white/10 rounded-3xl space-y-4">
                 <div className="flex items-center justify-between">
@@ -781,36 +781,40 @@ export default function ProfileContent({
                       return (
                         <div
                           key={network}
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E873C3]/60 bg-[#E873C3]/10 shadow-[0_0_15px_rgba(232,115,195,0.2)]"
+                          className="flex flex-col sm:flex-row sm:items-center gap-2 px-3 py-2.5 sm:py-2 rounded-xl border border-[#E873C3]/60 bg-[#E873C3]/10 shadow-[0_0_15px_rgba(232,115,195,0.2)]"
                         >
-                          <Icon size={16} className="text-[#E873C3] shrink-0" />
-                          <span className="text-xs font-bold text-white uppercase font-mono w-14 shrink-0">{label}</span>
-                          <input
-                            type="text"
-                            value={socialInputValue}
-                            onChange={(e) => setSocialInputValue(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') saveSocialUrl(network);
-                              if (e.key === 'Escape') cancelEditingSocial();
-                            }}
-                            placeholder={`${network}.com/username`}
-                            className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#E873C3] font-mono"
-                            autoFocus
-                          />
-                          <button
-                            onClick={() => saveSocialUrl(network)}
-                            className="p-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40 transition-colors cursor-pointer shrink-0"
-                            title="Save URL"
-                          >
-                            <CheckCircle2 size={15} />
-                          </button>
-                          <button
-                            onClick={cancelEditingSocial}
-                            className="p-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/40 transition-colors cursor-pointer shrink-0"
-                            title="Cancel"
-                          >
-                            <X size={15} />
-                          </button>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Icon size={16} className="text-[#E873C3] shrink-0" />
+                            <span className="text-xs font-bold text-white uppercase font-mono sm:w-16 shrink-0">{label}</span>
+                          </div>
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <input
+                              type="text"
+                              value={socialInputValue}
+                              onChange={(e) => setSocialInputValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') saveSocialUrl(network);
+                                if (e.key === 'Escape') cancelEditingSocial();
+                              }}
+                              placeholder={`${network}.com/username`}
+                              className="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 sm:py-1 text-xs text-white focus:outline-none focus:border-[#E873C3] font-mono"
+                              autoFocus
+                            />
+                            <button
+                              onClick={() => saveSocialUrl(network)}
+                              className="p-1.5 sm:p-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40 transition-colors cursor-pointer shrink-0"
+                              title="Save URL"
+                            >
+                              <CheckCircle2 size={15} />
+                            </button>
+                            <button
+                              onClick={cancelEditingSocial}
+                              className="p-1.5 sm:p-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/40 transition-colors cursor-pointer shrink-0"
+                              title="Cancel"
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
                         </div>
                       );
                     }
@@ -862,7 +866,7 @@ export default function ProfileContent({
       {/* Edit Profile Modal */}
       <AnimatePresence>
         {isEditing && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -896,7 +900,7 @@ export default function ProfileContent({
                     <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2.5">
                       Choose Hologram Avatar
                     </label>
-                    <div className="grid grid-cols-5 gap-2">
+                    <div className="grid grid-cols-3 min-[420px]:grid-cols-4 sm:grid-cols-5 gap-2">
                       {AVATARS.map((av: AvatarOption) => {
                         const isSelected =
                           editData.avatarUrl === av.id ||
@@ -912,7 +916,7 @@ export default function ProfileContent({
                               : 'border-white/10 bg-white/5 hover:border-white/30 hover:scale-102'
                               }`}
                           >
-                            <div className={`w-12 h-12 rounded-lg overflow-hidden ${av.cls} p-0.5 mb-1.5`}>
+                            <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-lg overflow-hidden ${av.cls} p-0.5 mb-1.5`}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={av.image}
@@ -1084,7 +1088,7 @@ export default function ProfileContent({
               exit={{ scale: 0.95, opacity: 0 }}
               className="relative z-10 w-full max-w-[520px]"
             >
-              <div className="flex flex-col cosmo-glass-panel border border-white/20 p-6 sm:p-8 rounded-3xl bg-[#080d19] shadow-2xl relative">
+              <div className="flex flex-col cosmo-glass-panel border border-white/20 p-5 sm:p-8 rounded-3xl bg-[#080d19] shadow-2xl relative max-h-[90dvh] overflow-y-auto">
                 <button
                   onClick={() => setIsAddingSkill(false)}
                   className="absolute top-5 right-5 text-slate-400 hover:text-white cursor-pointer"
@@ -1171,7 +1175,7 @@ export default function ProfileContent({
                           addCustomSkill();
                         }
                       }}
-                      className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-[#E873C3] text-xs font-mono"
+                      className="flex-1 min-w-0 bg-black/40 border border-white/10 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-[#E873C3] text-xs font-mono"
                     />
                     <button
                       type="button"

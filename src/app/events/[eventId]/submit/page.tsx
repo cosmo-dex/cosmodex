@@ -361,12 +361,12 @@ export default function SubmitProjectPage() {
   return (
     <div className="min-h-screen bg-[#06020f] text-white">
       <Navbar />
-      <div className="pt-24 pb-20 max-w-2xl mx-auto px-6">
+      <div className="pt-24 pb-20 max-w-2xl mx-auto px-4 sm:px-6">
         <button onClick={() => router.back()} className="flex items-center gap-1.5 text-xs font-bold text-white/50 hover:text-white mb-6 transition-colors">
           <ArrowLeft size={14} /> Back to Event
         </button>
 
-        <div className="bg-[#0c0818] border border-white/[0.08] rounded-3xl p-8 shadow-2xl flex flex-col gap-6">
+        <div className="bg-[#0c0818] border border-white/[0.08] rounded-3xl p-5 sm:p-8 shadow-2xl flex flex-col gap-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <span className="text-xs font-bold text-[#E873C3] uppercase tracking-wider">Project Submission</span>

@@ -14,7 +14,7 @@ export default function StartStep({ onNext }: StartStepProps) {
         transition={{ delay: 0.2 }}
         className="space-y-4"
       >
-        <h1 className="text-5xl sm:text-6xl font-display font-bold tracking-tight text-white drop-shadow-lg">
+        <h1 className="text-4xl sm:text-6xl font-display font-bold tracking-tight text-white drop-shadow-lg">
           Welcome to <br />
           Cosmodex
         </h1>

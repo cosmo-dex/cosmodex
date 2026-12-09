@@ -56,7 +56,7 @@ export default function DailyStreakModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 overflow-y-auto">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -70,7 +70,7 @@ export default function DailyStreakModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.85, y: 20 }}
             transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="relative w-full max-w-[440px] overflow-hidden rounded-[28px] border border-[#E873C3]/30 bg-gradient-to-b from-[#180c2e] via-[#0d071a] to-[#050508] p-6 sm:p-8 text-center shadow-[0_0_80px_rgba(232,115,195,0.25),0_25px_60px_rgba(0,0,0,0.95)] z-10"
+            className="relative w-full max-w-[440px] max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-[28px] border border-[#E873C3]/30 bg-gradient-to-b from-[#180c2e] via-[#0d071a] to-[#050508] p-5 sm:p-8 text-center shadow-[0_0_80px_rgba(232,115,195,0.25),0_25px_60px_rgba(0,0,0,0.95)] z-10"
             style={{
               boxShadow: "0 0 60px rgba(155,48,255,0.25), inset 0 1.5px 1px rgba(255,255,255,0.15)",
             }}
@@ -80,7 +80,7 @@ export default function DailyStreakModal() {
 
             <button
               onClick={handleClose}
-              className="absolute top-4 right-4 p-2 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-all cursor-pointer z-20"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2.5 sm:p-2 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-all cursor-pointer z-20"
               aria-label="Close streak modal"
             >
               <X size={18} />
@@ -150,8 +150,8 @@ export default function DailyStreakModal() {
               You kept your daily habit alive today! Check in tomorrow to keep your streak burning.
             </p>
 
-            <div className="mb-5 p-4 rounded-2xl bg-gradient-to-b from-white/[0.06] to-white/[0.02] border border-white/12 backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]">
-              <div className="flex items-center justify-between mb-3 px-1">
+            <div className="mb-5 p-3 sm:p-4 rounded-2xl bg-gradient-to-b from-white/[0.06] to-white/[0.02] border border-white/12 backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
                 <span className="text-[11px] font-mono text-white/60 uppercase tracking-wider font-bold flex items-center gap-1.5">
                   <Flame size={12} className="text-orange-400 fill-orange-400" />
                   Daily Track
@@ -161,7 +161,7 @@ export default function DailyStreakModal() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-7 gap-1 sm:gap-2">
                 {DAYS_OF_WEEK.map((dayLabel, idx) => {
                   const isToday = idx === currentDayIndex;
                   const isStreakActive = idx <= currentDayIndex && idx > (currentDayIndex - streakCount);
@@ -169,7 +169,7 @@ export default function DailyStreakModal() {
                   return (
                     <div key={idx} className="flex flex-col items-center gap-1.5">
                       <div
-                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-xs font-bold transition-all duration-300 relative ${isToday
+                        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl flex items-center justify-center text-xs font-bold transition-all duration-300 relative ${isToday
                           ? "bg-gradient-to-tr from-[#ff7a00] via-[#ff2d78] to-[#9b30ff] text-white border-2 border-amber-200 shadow-[0_0_24px_rgba(255,122,0,0.9),0_0_10px_rgba(255,45,120,0.6)] scale-110 z-10"
                           : isStreakActive
                             ? "bg-gradient-to-tr from-amber-500/40 via-orange-500/30 to-pink-500/20 text-white border-1.5 border-orange-400/80 shadow-[0_0_16px_rgba(255,140,0,0.55)] scale-100"

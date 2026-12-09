@@ -119,7 +119,7 @@ export function NotificationBell({
         aria-label="Notifications"
         aria-expanded={open}
         className={cn(
-          "relative flex h-9 w-9 items-center justify-center rounded-lg cursor-pointer",
+          "relative flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-lg cursor-pointer",
           "border border-white/10 bg-white/[0.03]",
           "text-white/75 transition-all duration-200",
           "hover:border-[#E873C3]/40 hover:bg-[#E873C3]/10",
@@ -143,7 +143,7 @@ export function NotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+10px)] z-[100] w-[360px] max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-white/10 bg-[#09090d]/98 shadow-[0_20px_70px_rgba(0,0,0,0.75),0_0_30px_rgba(232,115,195,0.1)] backdrop-blur-2xl animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] z-[100] w-auto sm:w-[360px] max-w-none sm:max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-white/10 bg-[#09090d]/98 shadow-[0_20px_70px_rgba(0,0,0,0.75),0_0_30px_rgba(232,115,195,0.1)] backdrop-blur-2xl animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3.5">
             <div>
               <div className="flex items-center gap-2">
@@ -165,7 +165,7 @@ export function NotificationBell({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close notifications"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white cursor-pointer"
+              className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -181,7 +181,7 @@ export function NotificationBell({
                 <button
                   type="button"
                   onClick={markAllAsRead}
-                  className="flex items-center gap-1 text-[10px] font-semibold text-[#E873C3] transition-colors hover:text-white cursor-pointer"
+                  className="flex items-center gap-1 py-1.5 px-2 -mr-2 text-[10px] font-semibold text-[#E873C3] transition-colors hover:text-white cursor-pointer"
                 >
                   <Check size={12} />
                   Mark all as read
@@ -277,7 +277,7 @@ export function NotificationBell({
                         clearSingleNotification(notification.id);
                       }}
                       title="Dismiss notification"
-                      className="opacity-0 group-hover:opacity-100 p-1 text-white/30 hover:text-white transition-opacity shrink-0 self-start"
+                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-2 sm:p-1 text-white/40 sm:text-white/30 hover:text-white transition-opacity shrink-0 self-start"
                     >
                       <X size={12} />
                     </button>

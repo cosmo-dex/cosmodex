@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Rocket,
   Swords,
   ChevronRight,
+  Menu,
 } from "lucide-react";
 
 /* ───────────────────── Tour Step Data ───────────────────── */
@@ -23,6 +24,21 @@ interface TourStep {
   accentColor: string;
   particleColor: string;
 }
+
+const MOBILE_MENU_STEP: TourStep = {
+  id: "menu",
+  selector: "button[aria-label='Open menu'], button[aria-label='Close menu']",
+  position: "bottom",
+  icon: <Menu className="w-6 h-6" />,
+  title: "Navigation Menu",
+  subtitle: "Explore CosmoDex",
+  description:
+    "Tap the highlighted menu button here to open navigation links, courses, battles, and sign up.",
+  gradient: "from-violet-400 via-fuchsia-500 to-purple-600",
+  glowColor: "rgba(168, 85, 247, 0.4)",
+  accentColor: "#C084FC",
+  particleColor: "#E879F9",
+};
 
 const TOUR_STEPS: TourStep[] = [
   {
@@ -57,15 +73,15 @@ const TOUR_STEPS: TourStep[] = [
 /* ────────────── Step Indicator Dots ────────────── */
 
 function StepIndicators({
-  total,
+  steps,
   current,
 }: {
-  total: number;
+  steps: TourStep[];
   current: number;
 }) {
   return (
     <div className="flex items-center gap-1.5">
-      {Array.from({ length: total }).map((_, i) => (
+      {steps.map((_, i) => (
         <div
           key={i}
           className="rounded-full transition-colors duration-300"
@@ -74,13 +90,13 @@ function StepIndicators({
             height: 6,
             background:
               i === current
-                ? TOUR_STEPS[current].accentColor
+                ? steps[current].accentColor
                 : i < current
                   ? "rgba(255,255,255,0.4)"
                   : "rgba(255,255,255,0.15)",
             boxShadow:
               i === current
-                ? `0 0 8px ${TOUR_STEPS[current].glowColor}`
+                ? `0 0 8px ${steps[current].glowColor}`
                 : "none",
           }}
         />
@@ -93,25 +109,67 @@ const TOUR_STORAGE_KEY = "cosmodex-tour-completed";
 
 export default function WebsiteTour() {
   const [isVisible, setIsVisible] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
+
+  const steps = useMemo(
+    () => (isMobile ? [MOBILE_MENU_STEP, ...TOUR_STEPS] : TOUR_STEPS),
+    [isMobile]
+  );
+
+  useEffect(() => {
+    const checkViewport = () => setIsMobile(window.innerWidth < 768);
+    checkViewport();
+    window.addEventListener("resize", checkViewport);
+    return () => window.removeEventListener("resize", checkViewport);
+  }, []);
 
   // Measure the target element for the current step
   const measureTarget = useCallback(() => {
     if (!isVisible) return;
-    const step = TOUR_STEPS[currentStep];
+    const activeSteps = window.innerWidth < 768 ? [MOBILE_MENU_STEP, ...TOUR_STEPS] : TOUR_STEPS;
+    const step = activeSteps[Math.min(currentStep, activeSteps.length - 1)];
     
     // Slight delay to allow DOM to render/settle
     setTimeout(() => {
-      let el = document.querySelector(step.selector);
-      
-      // If mobile navbar links are hidden, just fallback to center
-      if (el && window.getComputedStyle(el).display === 'none') {
-        el = null;
+      const isMobileViewport = window.innerWidth < 768;
+      let el: Element | null = null;
+
+      if (isMobileViewport) {
+        const candidates = document.querySelectorAll(`header ${step.selector}`);
+        for (const candidate of candidates) {
+          const r = candidate.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && window.getComputedStyle(candidate).display !== "none") {
+            el = candidate;
+            break;
+          }
+        }
+        if (!el) {
+          const menuBtn = document.querySelector(
+            "header button[aria-label='Open menu'], header button[aria-label='Close menu']"
+          );
+          if (menuBtn) {
+            const r = menuBtn.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+              el = menuBtn;
+            }
+          }
+        }
+      } else {
+        el = document.querySelector(step.selector);
+        if (el && window.getComputedStyle(el).display === "none") {
+          el = null;
+        }
       }
 
       if (el && step.selector !== 'body') {
         const rect = el.getBoundingClientRect();
+        // Ancestors (e.g. hidden md:flex nav) can hide `el` even when `el` itself is not `display: none`
+        if (rect.width <= 0 || rect.height <= 0) {
+          setTargetRect(null);
+          return;
+        }
         setTargetRect(rect);
         // Scroll into view gently if needed
         const isFullyVisible = (
@@ -142,25 +200,41 @@ export default function WebsiteTour() {
       measureTarget();
       window.addEventListener('resize', measureTarget);
       window.addEventListener('scroll', measureTarget);
+      const headerEl = document.querySelector('header');
+      const observer = headerEl
+        ? new MutationObserver(() => measureTarget())
+        : null;
+      if (headerEl && observer) {
+        observer.observe(headerEl, { childList: true, subtree: true });
+      }
       return () => {
         window.removeEventListener('resize', measureTarget);
         window.removeEventListener('scroll', measureTarget);
+        observer?.disconnect();
       };
     }
   }, [isVisible, measureTarget]);
 
   const handleComplete = useCallback(() => {
     localStorage.setItem(TOUR_STORAGE_KEY, "true");
+    if (window.innerWidth < 768) {
+      const closeBtn = document.querySelector("header button[aria-label='Close menu']") as HTMLElement | null;
+      closeBtn?.click();
+    }
     setIsVisible(false);
   }, []);
 
   const handleNext = useCallback(() => {
-    if (currentStep < TOUR_STEPS.length - 1) {
+    if (currentStep < steps.length - 1) {
+      if (window.innerWidth < 768 && steps[currentStep].id === "menu") {
+        const openBtn = document.querySelector("header button[aria-label='Open menu']") as HTMLElement | null;
+        openBtn?.click();
+      }
       setCurrentStep((s) => s + 1);
     } else {
       handleComplete();
     }
-  }, [currentStep, handleComplete]);
+  }, [currentStep, steps, handleComplete]);
 
   const handleSkip = useCallback(() => {
     handleComplete();
@@ -178,34 +252,33 @@ export default function WebsiteTour() {
 
   if (!isVisible) return null;
 
-  const step = TOUR_STEPS[currentStep];
-  const isLastStep = currentStep === TOUR_STEPS.length - 1;
+  const safeIndex = Math.min(currentStep, steps.length - 1);
+  const step = steps[safeIndex];
+  const isLastStep = safeIndex === steps.length - 1;
 
-  // Calculate tooltip position
-  let tooltipStyle: React.CSSProperties = {
-    top: "50%",
-    left: "50%",
-    transform: "translate(-50%, -50%)",
-  };
-
+  // Calculate tooltip position when anchored to a target element
+  let tooltipStyle: React.CSSProperties | null = null;
   const padding = 12; // padding around the spotlight
 
   if (targetRect && step.position !== "center") {
     const spaceBelow = window.innerHeight - targetRect.bottom;
     const spaceAbove = targetRect.top;
-    
+    const cardWidth = Math.min(350, window.innerWidth - 32);
+    const clampedLeft = Math.max(16, Math.min(targetRect.left + (targetRect.width / 2) - (cardWidth / 2), window.innerWidth - cardWidth - 16));
+    const approxHeight = 260;
+
     if (step.position === "bottom" || (step.position === "left" && window.innerWidth < 1024)) {
        // Prefer bottom if on mobile, or explicitly requested
        if (spaceBelow > 300 || spaceBelow > spaceAbove) {
          tooltipStyle = {
-           top: targetRect.bottom + padding + 16,
-           left: Math.max(20, Math.min(targetRect.left + (targetRect.width/2) - 175, window.innerWidth - 370)),
+           top: Math.max(16, Math.min(targetRect.bottom + padding + 16, window.innerHeight - approxHeight - 16)),
+           left: clampedLeft,
          };
        } else {
          // Fallback to top
          tooltipStyle = {
-           top: targetRect.top - padding - 16 - 220, // approx height
-           left: Math.max(20, Math.min(targetRect.left + (targetRect.width/2) - 175, window.innerWidth - 370)),
+           top: Math.max(16, targetRect.top - padding - 16 - 220),
+           left: clampedLeft,
          };
        }
     } else if (step.position === "left") {
@@ -271,9 +344,20 @@ export default function WebsiteTour() {
             )}
 
             {/* Tour Tooltip Card */}
+            <div
+              className={
+                tooltipStyle
+                  ? "fixed inset-0 z-10 pointer-events-none"
+                  : "fixed inset-0 z-10 flex items-center justify-center p-4 pointer-events-none"
+              }
+            >
             <motion.div
-              className="absolute z-10 w-[350px] pointer-events-auto"
-              style={tooltipStyle}
+              className={
+                tooltipStyle
+                  ? "absolute z-10 w-[calc(100vw-32px)] max-w-[350px] pointer-events-auto"
+                  : "relative z-10 w-full max-w-[350px] max-h-[90dvh] overflow-y-auto pointer-events-auto"
+              }
+              style={tooltipStyle ?? undefined}
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -324,21 +408,21 @@ export default function WebsiteTour() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">
-                        {currentStep + 1} / {TOUR_STEPS.length}
+                        {safeIndex + 1} / {steps.length}
                       </span>
-                      <StepIndicators total={TOUR_STEPS.length} current={currentStep} />
+                      <StepIndicators steps={steps} current={safeIndex} />
                     </div>
 
                     <div className="flex items-center gap-2">
                       <button
                         onClick={handleSkip}
-                        className="px-3 py-1.5 text-xs text-white/40 hover:text-white/80 font-medium transition-colors cursor-pointer"
+                        className="px-3 py-2.5 sm:py-1.5 text-xs text-white/40 hover:text-white/80 font-medium transition-colors cursor-pointer"
                       >
                         {isLastStep ? "" : "Skip"}
                       </button>
                       <button
                         onClick={handleNext}
-                        className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r ${step.gradient} hover:opacity-90 transition-all cursor-pointer shadow-lg`}
+                        className={`flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r ${step.gradient} hover:opacity-90 transition-all cursor-pointer shadow-lg`}
                         style={{
                           boxShadow: `0 4px 15px ${step.glowColor}`,
                         }}
@@ -351,6 +435,7 @@ export default function WebsiteTour() {
                 </div>
               </div>
             </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

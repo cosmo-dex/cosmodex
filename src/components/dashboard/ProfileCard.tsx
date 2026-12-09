@@ -257,24 +257,24 @@ export default function ProfileCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mt-6">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 mt-6">
           {stats.map((s) => (
             <div
               key={s.label}
-              className="flex items-start gap-3 bg-white/5 rounded-xl p-4 border border-white/5"
+              className="flex items-start gap-3 bg-white/5 rounded-xl p-3.5 sm:p-4 border border-white/5 min-w-0"
             >
-              <div className={`${s.color} mt-0.5`} style={{ filter: `drop-shadow(0 0 8px ${s.glowColor})` }}>
+              <div className={`${s.color} mt-0.5 shrink-0`} style={{ filter: `drop-shadow(0 0 8px ${s.glowColor})` }}>
                 <s.icon size={18} fill="currentColor" />
               </div>
-              <div>
-                <p className="font-bold text-white text-xl leading-none">{s.value}</p>
+              <div className="min-w-0">
+                <p className="font-bold text-white text-lg sm:text-xl leading-none truncate">{s.value}</p>
                 <p className="text-[10px] uppercase tracking-wider text-white/50 mt-1">{s.label}</p>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mt-6">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 mt-6">
           <button
             type="button"
             onClick={handleOpenEdit}
@@ -329,7 +329,7 @@ export default function ProfileCard({
                     <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2.5">
                       Choose Hologram Avatar
                     </label>
-                    <div className="grid grid-cols-5 gap-2">
+                    <div className="grid grid-cols-3 min-[420px]:grid-cols-4 sm:grid-cols-5 gap-2">
                       {AVATARS.map((av: AvatarOption) => {
                         const isSelected =
                           editAvatar === av.id ||
@@ -345,7 +345,7 @@ export default function ProfileCard({
                               : 'border-white/10 bg-white/5 hover:border-white/30 hover:scale-102'
                               }`}
                           >
-                            <div className={`w-12 h-12 rounded-lg overflow-hidden ${av.cls} p-0.5 mb-1.5`}>
+                            <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-lg overflow-hidden ${av.cls} p-0.5 mb-1.5`}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={av.image}

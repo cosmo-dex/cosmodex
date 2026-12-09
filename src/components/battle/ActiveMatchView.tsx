@@ -175,6 +175,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   const [waitTimer, setWaitTimer] = useState(0);
 
   const [leftWidth, setLeftWidth] = useState(40);
+  const [mobileCodingTab, setMobileCodingTab] = useState<'problem' | 'editor'>('problem');
   const isDragging = useRef(false);
 
   const [mcqState, setMcqState] = useState<McqMatchState | null>(null);
@@ -585,7 +586,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           draw ? "bg-amber-500" : won ? "bg-emerald-500" : "bg-rose-600"
         )} />
 
-        <div className="relative z-10 max-w-md w-full bg-gradient-to-b from-[#180f33]/90 via-[#0e0724]/95 to-[#060212]/98 border border-white/15 p-8 md:p-10 rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-2xl text-center flex flex-col items-center">
+        <div className="relative z-10 max-w-md w-full max-h-[90dvh] overflow-y-auto bg-gradient-to-b from-[#180f33]/90 via-[#0e0724]/95 to-[#060212]/98 border border-white/15 p-5 sm:p-8 md:p-10 rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-2xl text-center flex flex-col items-center">
           <div className={cn(
             "absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r",
             draw ? "from-transparent via-amber-400 to-transparent" : won ? "from-transparent via-emerald-400 to-transparent" : "from-transparent via-rose-500 to-transparent"
@@ -692,7 +693,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] w-screen h-screen bg-[#060212] text-text-primary flex flex-col font-fira overflow-hidden arena-active">
+    <div className="fixed inset-0 z-[9999] w-screen h-dvh md:h-screen bg-[#060212] text-text-primary flex flex-col font-fira overflow-y-auto md:overflow-hidden arena-active">
       <DashboardBackground />
       <Starfield />
 
@@ -702,14 +703,14 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         <div className="absolute top-[35%] right-[30%] w-[30rem] h-[30rem] bg-cyan-600/15 rounded-full blur-[110px]" />
       </div>
 
-      <div className="arena-game-wrapper relative z-10 flex flex-col h-full" style={{ paddingTop: 0, height: '100vh' }}>
-        <div className="relative w-full h-16 bg-[#080312]/90 border-b border-purple-900/30 backdrop-blur-xl px-6 flex items-center justify-between z-30 shadow-md">
-          <div className="flex items-center gap-3">
-            <span className="px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-purple-500/10 backdrop-blur-md text-purple-200 border border-purple-400/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2),0_4px_16px_rgba(168,85,247,0.15)] flex items-center gap-2">
+      <div className="arena-game-wrapper relative z-10 flex flex-col flex-1 min-h-0 !pt-0 !h-dvh md:!h-screen">
+        <div className="relative w-full min-h-14 md:h-16 bg-[#080312]/90 border-b border-purple-900/30 backdrop-blur-xl px-3 sm:px-6 py-2 md:py-0 flex items-center justify-between gap-2 z-30 shadow-md shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <span className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider bg-purple-500/10 backdrop-blur-md text-purple-200 border border-purple-400/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2),0_4px_16px_rgba(168,85,247,0.15)] flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
               {isMcq ? `ROUND ${mcqState?.currentRound ?? 1} / 5` : `STAGE ${myStage} / 6`}
             </span>
-            <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-white/5 border border-white/10 text-white/70">
+            <span className="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-mono font-bold bg-white/5 border border-white/10 text-white/70 whitespace-nowrap">
               ⏱ {Math.floor(matchElapsedSeconds / 60).toString().padStart(2, "0")}:{(matchElapsedSeconds % 60).toString().padStart(2, "0")}
             </span>
             {isEventMatch && (
@@ -720,7 +721,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             )}
           </div>
 
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+          <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center justify-center">
             <span className="font-display text-xl md:text-3xl text-white uppercase tracking-[0.08em]">
               {isEventMatch ? (
                 <>
@@ -742,7 +743,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             }}
             whileTap={{ scale: 0.94 }}
             onClick={handleForfeit}
-            className="group relative overflow-hidden px-6 py-1.5 rounded-full border border-pink-500/60 hover:border-pink-400 bg-pink-500/10 hover:bg-gradient-to-r hover:from-pink-600/30 hover:to-fuchsia-600/40 text-pink-400 hover:text-pink-100 text-xs font-mono font-bold tracking-widest uppercase transition-colors duration-300 cursor-pointer shadow-[0_0_12px_rgba(217,70,239,0.3)] backdrop-blur-md"
+            className="group relative overflow-hidden px-3.5 sm:px-6 py-1.5 rounded-full border border-pink-500/60 hover:border-pink-400 bg-pink-500/10 hover:bg-gradient-to-r hover:from-pink-600/30 hover:to-fuchsia-600/40 text-pink-400 hover:text-pink-100 text-[11px] sm:text-xs font-mono font-bold tracking-widest uppercase transition-colors duration-300 cursor-pointer shadow-[0_0_12px_rgba(217,70,239,0.3)] backdrop-blur-md shrink-0"
           >
             <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-in-out pointer-events-none" />
             <span className="relative z-10 drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]">FORFEIT</span>
@@ -750,7 +751,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         </div>
 
         {isMcq ? (
-          <div className="p-4 md:p-6 max-w-4xl mx-auto flex-1 flex flex-col justify-center w-full relative z-10 font-sans">
+          <div className="p-3 sm:p-4 md:p-6 max-w-4xl mx-auto flex-1 overflow-y-auto flex flex-col md:justify-center w-full relative z-10 font-sans">
             <div className="flex gap-2.5 mb-5 w-full">
               {Array.from({ length: 5 }, (_, i) => {
                 const roundNum = i + 1;
@@ -770,14 +771,14 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
               })}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-6 w-full relative z-10">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-6 w-full relative z-10">
               <motion.div
                 whileHover={{
                   scale: 1.02,
                   y: -1,
                   boxShadow: "0 0 20px rgba(217,70,239,0.3)"
                 }}
-                className="relative overflow-hidden rounded-2xl border border-pink-500/40 bg-gradient-to-r from-pink-950/60 to-[#120a26]/80 p-4 shadow-[0_0_20px_rgba(217,70,239,0.15)] backdrop-blur-xl flex items-center justify-between group transition-shadow duration-300"
+                className="relative overflow-hidden rounded-2xl border border-pink-500/40 bg-gradient-to-r from-pink-950/60 to-[#120a26]/80 p-3 sm:p-4 shadow-[0_0_20px_rgba(217,70,239,0.15)] backdrop-blur-xl flex items-center justify-between group transition-shadow duration-300"
               >
                 <div className="absolute -top-10 -left-10 w-24 h-24 bg-pink-500/20 blur-[30px] rounded-full pointer-events-none" />
                 <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-1000 ease-in-out pointer-events-none" />
@@ -813,7 +814,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                   y: -1,
                   boxShadow: "0 0 20px rgba(6,182,212,0.3)"
                 }}
-                className="relative overflow-hidden rounded-2xl border border-cyan-500/40 bg-gradient-to-l from-cyan-950/60 to-[#120a26]/80 p-4 shadow-[0_0_20px_rgba(6,182,212,0.15)] backdrop-blur-xl flex items-center justify-between flex-row-reverse group transition-shadow duration-300"
+                className="relative overflow-hidden rounded-2xl border border-cyan-500/40 bg-gradient-to-l from-cyan-950/60 to-[#120a26]/80 p-3 sm:p-4 shadow-[0_0_20px_rgba(6,182,212,0.15)] backdrop-blur-xl flex items-center justify-between flex-row-reverse group transition-shadow duration-300"
               >
                 <div className="absolute -bottom-10 -right-10 w-24 h-24 bg-cyan-500/20 blur-[30px] rounded-full pointer-events-none" />
                 <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-1000 ease-in-out pointer-events-none" />
@@ -844,7 +845,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
               </motion.div>
             </div>
 
-            <div className="relative overflow-hidden rounded-3xl border border-purple-500/30 bg-[#0e0720]/95 p-6 md:p-8 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.8)] backdrop-blur-2xl">
+            <div className="relative overflow-hidden rounded-3xl border border-purple-500/30 bg-[#0e0720]/95 p-4 sm:p-6 md:p-8 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.8)] backdrop-blur-2xl">
               {mcqState?.currentQuestion ? (
                 <>
                   <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
@@ -959,7 +960,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                           onClick={() => handleMcqAnswer(idx)}
                           disabled={selectedAnswer !== null || roundReveal !== null || mcqTimer <= 0}
                           className={cn(
-                            "group relative p-5 rounded-2xl border text-left font-semibold transition-colors transition-border duration-100 ease-out flex items-center justify-between gap-4 cursor-pointer backdrop-blur-md overflow-hidden",
+                            "group relative p-3.5 sm:p-5 rounded-2xl border text-left font-semibold transition-colors transition-border duration-100 ease-out flex items-center justify-between gap-3 sm:gap-4 cursor-pointer backdrop-blur-md overflow-hidden",
                             cardStyle
                           )}
                         >
@@ -1089,13 +1090,44 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             </div>
           </div>
         ) : (
-          <div className="arena-main" style={{ display: "flex", flexDirection: "row" }}>
-            <div
-              className="arena-left flex flex-col min-w-0"
-              style={{ width: `${leftWidth}%` }}
+          <>
+          {/* Mobile Tab Bar for Coding Arena */}
+          <div className="flex md:hidden border-b border-purple-900/30 bg-[#0d0a14] px-3 py-2 gap-2 shrink-0 relative z-20">
+            <button
+              type="button"
+              onClick={() => setMobileCodingTab('problem')}
+              className={cn(
+                "flex-1 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all border",
+                mobileCodingTab === 'problem'
+                  ? "bg-purple-500/20 border-purple-400/50 text-purple-200"
+                  : "bg-white/5 border-white/10 text-white/50"
+              )}
             >
-              <div className="arena-problem-panel flex-1 bg-[#0d0a14] border border-white/5 rounded-xl p-8 relative overflow-y-auto mb-4 flex flex-col">
-                <div className="flex items-center justify-between mb-8">
+              Problem &amp; Players
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileCodingTab('editor')}
+              className={cn(
+                "flex-1 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all border",
+                mobileCodingTab === 'editor'
+                  ? "bg-purple-500/20 border-purple-400/50 text-purple-200"
+                  : "bg-white/5 border-white/10 text-white/50"
+              )}
+            >
+              Code &amp; Output
+            </button>
+          </div>
+          <div className="arena-main flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+            <div
+              className={cn(
+                "arena-left flex-col min-w-0 w-full md:w-[var(--arena-left-width)] flex-1 md:flex-none min-h-0",
+                mobileCodingTab === 'problem' ? "flex" : "hidden md:flex"
+              )}
+              style={{ "--arena-left-width": `${leftWidth}%` } as React.CSSProperties}
+            >
+              <div className="arena-problem-panel flex-1 bg-[#0d0a14] border border-white/5 rounded-xl p-4 md:p-8 relative overflow-y-auto mb-2 md:mb-4 flex flex-col">
+                <div className="flex items-center justify-between mb-4 md:mb-8">
                   <span className="text-[#A78BFA] font-bold tracking-widest uppercase text-sm">
                     Exercise
                   </span>
@@ -1106,7 +1138,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                   </div>
                 </div>
 
-                <h2 className="text-[36px] leading-none font-black font-lato text-white tracking-wide uppercase mb-4 drop-shadow-md">
+                <h2 className="text-2xl md:text-[36px] leading-tight md:leading-none font-black font-lato text-white tracking-wide uppercase mb-4 drop-shadow-md break-words">
                   {String(myStage).padStart(2, "0")}. {activeProblem?.title || `Stage ${myStage}`}
                 </h2>
 
@@ -1260,15 +1292,18 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             </div>
 
             <div
-              className="w-2 cursor-col-resize hover:bg-accent/30 transition-colors z-20 flex items-center justify-center shrink-0 group"
+              className="hidden md:flex w-2 cursor-col-resize hover:bg-accent/30 transition-colors z-20 items-center justify-center shrink-0 group"
               onMouseDown={startDrag}
             >
               <div className="w-0.5 h-12 bg-white/10 group-hover:bg-accent/50 rounded-full transition-colors" />
             </div>
 
             <div
-              className="arena-right flex flex-col flex-1 min-w-0"
-              style={{ width: `${100 - leftWidth}%` }}
+              className={cn(
+                "arena-right flex-col flex-1 min-w-0 min-h-0 md:w-[var(--arena-right-width)]",
+                mobileCodingTab === 'editor' ? "flex" : "hidden md:flex"
+              )}
+              style={{ "--arena-right-width": `${100 - leftWidth}%` } as React.CSSProperties}
             >
               <div className="arena-editor-toolbar">
                 <div className="arena-editor-toolbar-left">
@@ -1456,10 +1491,11 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
               </div>
             </div>
           </div>
+          </>
         )}
 
         {!isMcq && (
-          <div className="relative z-50 w-full h-14 bg-[#080312]/95 border-t border-purple-900/40 backdrop-blur-xl px-6 flex items-center justify-between shrink-0 shadow-[0_-4px_25px_rgba(0,0,0,0.8)]">
+          <div className="relative z-50 w-full min-h-12 md:h-14 bg-[#080312]/95 border-t border-purple-900/40 backdrop-blur-xl px-3 sm:px-6 py-2 md:py-0 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-[0_-4px_25px_rgba(0,0,0,0.8)]">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-xs font-mono font-bold text-purple-300/80">
                 <span className="tracking-widest">STREAK</span>
@@ -1467,14 +1503,14 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="font-mono font-bold text-white text-xs tracking-wider">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <span className="hidden sm:inline font-mono font-bold text-white text-xs tracking-wider truncate">
                 {activeProblem?.title || `Stage ${myStage}`}
               </span>
-              <span className="px-3 py-1 rounded-full bg-purple-950/90 text-purple-300 border border-purple-500/40 text-xs font-mono font-bold tracking-wider shadow-[0_0_10px_rgba(168,85,247,0.2)]">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-purple-950/90 text-purple-300 border border-purple-500/40 text-[11px] sm:text-xs font-mono font-bold tracking-wider shadow-[0_0_10px_rgba(168,85,247,0.2)] whitespace-nowrap">
                 STAGE {myStage} / 6
               </span>
-              <span className="px-3 py-1 rounded-full bg-pink-950/80 text-pink-300 border border-pink-500/40 text-xs font-mono font-bold tracking-wider">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-pink-950/80 text-pink-300 border border-pink-500/40 text-[11px] sm:text-xs font-mono font-bold tracking-wider whitespace-nowrap">
                 {myPlayerCode?.lives ?? 5} LIVES
               </span>
             </div>

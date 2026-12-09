@@ -344,7 +344,7 @@ export default function PythonCoursePage() {
   }, [chapters]);
 
   return (
-    <main className="min-h-screen bg-[#05040d] relative text-white">
+    <main className="min-h-screen bg-[#05040d] relative text-white overflow-x-hidden">
       <Navbar />
 
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
@@ -385,7 +385,7 @@ export default function PythonCoursePage() {
           transition={{ duration: 0.6 }}
           className="relative mb-14 pt-4 pb-10 flex flex-col items-center text-center"
         >
-          <h1 className="text-6xl sm:text-8xl md:text-9xl font-black font-display tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6] mb-5 uppercase">
+          <h1 className="text-4xl sm:text-8xl md:text-9xl font-black font-display tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6] mb-5 uppercase break-words max-w-full">
             {courseDisplayName}
           </h1>
 
@@ -404,7 +404,7 @@ export default function PythonCoursePage() {
             </p>
           </div>
         ) : courseCode !== "python" && courseCode !== "html" ? (
-          <div className="bg-[#0c0920]/80 border border-purple-500/30 rounded-3xl p-12 text-center space-y-6 max-w-lg mx-auto backdrop-blur-xl shadow-[0_0_50px_rgba(168,85,247,0.15)]">
+          <div className="bg-[#0c0920]/80 border border-purple-500/30 rounded-3xl p-6 sm:p-12 text-center space-y-6 max-w-lg mx-auto backdrop-blur-xl shadow-[0_0_50px_rgba(168,85,247,0.15)]">
             <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center mx-auto text-purple-300">
               <Sparkles size={28} />
             </div>
@@ -424,7 +424,7 @@ export default function PythonCoursePage() {
             </Link>
           </div>
         ) : chapters.length === 0 ? (
-          <div className="bg-[#0c0920]/80 border border-white/10 rounded-3xl p-12 text-center space-y-4 max-w-lg mx-auto backdrop-blur-xl">
+          <div className="bg-[#0c0920]/80 border border-white/10 rounded-3xl p-6 sm:p-12 text-center space-y-4 max-w-lg mx-auto backdrop-blur-xl">
             <div className="w-14 h-14 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto text-cyan-300">
               <Sparkles size={24} />
             </div>

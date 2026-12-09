@@ -133,10 +133,10 @@ export default function OnboardingFlow() {
   const progress = (stepIndex / (STEPS.length - 1)) * 100;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#0a0518]">
+    <div className="relative w-screen min-h-dvh md:h-screen overflow-x-hidden overflow-y-auto md:overflow-hidden bg-[#0a0518]">
       {/* Background exact match via CSS */}
       <motion.div
-        className="absolute inset-[-10%] w-[120%] h-[120%] pointer-events-none"
+        className="fixed md:absolute inset-[-10%] w-[120%] h-[120%] pointer-events-none"
         animate={{
           x: stepIndex * -20,
           y: stepIndex * -10,
@@ -384,7 +384,7 @@ export default function OnboardingFlow() {
       <Mascot step={currentStep} data={data} />
 
       {/* Main Content Area */}
-      <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-6 sm:p-12">
+      <div className={`relative z-10 w-full min-h-dvh md:h-full flex flex-col items-center px-4 pb-10 md:p-12 md:pt-12 md:pb-12 md:justify-center ${currentStep === 'START' || currentStep === 'COMPLETING' ? 'pt-28 justify-center' : 'pt-36 justify-start'}`}>
         <div className="w-full max-w-4xl flex-1 relative flex items-center justify-center">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
@@ -395,7 +395,7 @@ export default function OnboardingFlow() {
               animate="center"
               exit="exit"
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="absolute w-full max-w-lg"
+              className="relative md:absolute w-full max-w-lg"
             >
               {currentStep === 'START' && <StartStep onNext={goNext} />}
               {currentStep === 'AUTH' && <AuthStep onNext={goNext} updateData={updateData} data={data} />}
@@ -411,7 +411,7 @@ export default function OnboardingFlow() {
         {/* Global Progress Bar */}
         {
           currentStep !== 'START' && currentStep !== 'COMPLETING' && (
-            <div className="absolute bottom-12 left-0 right-0 max-w-xl mx-auto w-full px-6">
+            <div className="mt-8 md:mt-0 md:absolute md:bottom-12 left-0 right-0 max-w-xl mx-auto w-full px-2 md:px-6">
               <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
                 <motion.div
                   className="h-full bg-gradient-2"

@@ -199,7 +199,7 @@ export default function MatchmakingCinematic({
   if (!mounted) return null;
 
   return createPortal(
-    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', overflow: 'hidden', zIndex: 9999, background: 'radial-gradient(circle at 50% 100%, #1a0b2e 0%, #080312 100%)' }}>
+    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100dvh', overflow: 'hidden', zIndex: 9999, background: 'radial-gradient(circle at 50% 100%, #1a0b2e 0%, #080312 100%)' }}>
       {!isReady && !cancelledByOpponent && (
         <button
           onClick={onCancel}
@@ -408,7 +408,7 @@ export default function MatchmakingCinematic({
       <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 10, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
 
         {/* Top Text Area */}
-        <div style={{ position: 'absolute', top: '10%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+        <div style={{ position: 'absolute', top: '10%', width: '100%', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
           <AnimatePresence mode="wait">
             {phase === 'SEARCHING' && (
               <motion.div
@@ -417,9 +417,9 @@ export default function MatchmakingCinematic({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
                 transition={{ duration: 0.8 }}
-                style={{ textAlign: 'center' }}
+                style={{ textAlign: 'center', maxWidth: '100%' }}
               >
-                <h1 className="glow-text" style={{ fontSize: '3rem', letterSpacing: '4px', color: 'white' }}>
+                <h1 className="glow-text" style={{ fontSize: 'clamp(1.35rem, 5vw, 3rem)', letterSpacing: 'clamp(1px, 0.5vw, 4px)', color: 'white' }}>
                   SEARCHING FOR AN OPPONENT
                   <motion.span animate={{ opacity: [0, 1, 0] }} transition={{ duration: 2, repeat: Infinity }}>...</motion.span>
                 </h1>
@@ -432,15 +432,15 @@ export default function MatchmakingCinematic({
                 initial={{ opacity: 0, scale: 0.8, filter: 'blur(20px)' }}
                 animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
                 transition={{ delay: 0.8, type: 'spring', damping: 15, stiffness: 80 }}
-                style={{ textAlign: 'center' }}
+                style={{ textAlign: 'center', maxWidth: '100%' }}
               >
-                <h1 className="glow-text" style={{ fontSize: '4.5rem', letterSpacing: '6px' }}>
+                <h1 className="glow-text" style={{ fontSize: 'clamp(2rem, 8vw, 4.5rem)', letterSpacing: 'clamp(2px, 0.8vw, 6px)' }}>
                   MATCH FOUND
                 </h1>
                 <motion.p
                   animate={{ opacity: [0.6, 1, 0.6] }}
                   transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                  style={{ color: 'var(--text-secondary)', marginTop: '15px', fontSize: '1.2rem', letterSpacing: '8px', textTransform: 'uppercase', fontFamily: 'Lato, sans-serif' }}
+                  style={{ color: 'var(--text-secondary)', marginTop: '15px', fontSize: 'clamp(0.75rem, 2.5vw, 1.2rem)', letterSpacing: 'clamp(2px, 0.9vw, 8px)', textTransform: 'uppercase', fontFamily: 'Lato, sans-serif' }}
                 >
                   Preparing Battle Arena...
                 </motion.p>
@@ -450,14 +450,14 @@ export default function MatchmakingCinematic({
         </div>
 
         {/* Central VS Portal Area */}
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="top-[38%] sm:top-1/2" style={{ position: 'absolute', left: '50%', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <AnimatePresence>
             {phase === 'MATCH_FOUND' && (
               <motion.div
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.5, type: 'spring', damping: 15, stiffness: 80 }}
-                style={{ position: 'relative', width: '320px', height: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ position: 'relative', width: 'min(52vw, 320px)', height: 'min(52vw, 320px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <AnimatePresence>
                   {fusionPulse && (
@@ -505,7 +505,7 @@ export default function MatchmakingCinematic({
                 <div className="portal-pulse" />
 
                 {/* VS Text */}
-                <h2 style={{ fontFamily: 'Hitchcut, sans-serif', fontSize: '6rem', color: 'white', textShadow: '0 0 40px var(--primary-pink)', zIndex: 10 }}>VS</h2>
+                <h2 style={{ fontFamily: 'Hitchcut, sans-serif', fontSize: 'clamp(2.75rem, 9vw, 6rem)', color: 'white', textShadow: '0 0 40px var(--primary-pink)', zIndex: 10 }}>VS</h2>
               </motion.div>
             )}
           </AnimatePresence>
@@ -556,19 +556,23 @@ export default function MatchmakingCinematic({
         </div>
 
         {/* Circular Player Frames */}
-        <div style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', width: '100%', display: 'flex', justifyContent: 'space-between', padding: '0 15vw', pointerEvents: 'none' }}>
+        <div
+          className="top-[62%] sm:top-1/2 px-4 sm:px-[10vw] lg:px-[15vw] gap-4 sm:gap-0"
+          style={{ position: 'absolute', transform: 'translateY(-50%)', width: '100%', display: 'flex', justifyContent: 'space-between', pointerEvents: 'none' }}
+        >
 
           {/* Player 1 (Me) */}
           <motion.div
             initial={{ opacity: 0, x: -100 }}
             animate={phase === 'MATCH_FOUND' ? { opacity: 1, x: 0 } : { opacity: 0, x: -100 }}
             transition={{ delay: 0.8, type: 'spring', damping: 15, stiffness: 100 }}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '200px' }}
+            className="w-[44%] sm:w-[200px]"
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
           >
             <motion.div
               animate={{ y: [-4, 4, -4] }}
               transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-              className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-tr from-[#9E00F6] via-[#D95FD1] to-[#00FFE9] p-[3px] shadow-[0_0_30px_rgba(158,0,246,0.6)] overflow-hidden relative flex items-center justify-center pointer-events-auto"
+              className="w-20 h-20 sm:w-36 sm:h-36 rounded-full bg-gradient-to-tr from-[#9E00F6] via-[#D95FD1] to-[#00FFE9] p-[3px] shadow-[0_0_30px_rgba(158,0,246,0.6)] overflow-hidden relative flex items-center justify-center pointer-events-auto"
             >
               <img
                 src={getAvatarUrl(userAvatar)}
@@ -585,9 +589,9 @@ export default function MatchmakingCinematic({
               )}
             </motion.div>
 
-            <div style={{ marginTop: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'white', letterSpacing: '1px' }}>{username}</div>
-              <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '1rem', marginTop: '4px', letterSpacing: '1px' }}>
+            <div className="mt-3 sm:mt-5 text-center w-full">
+              <div className="text-base sm:text-2xl font-bold text-white tracking-wide truncate">{username}</div>
+              <div className="text-white/60 text-xs sm:text-base mt-1 tracking-wide">
                 ELO <span style={{ color: '#D95FD1', fontWeight: 'bold' }}>{userElo}</span>
               </div>
             </div>
@@ -598,12 +602,13 @@ export default function MatchmakingCinematic({
             initial={{ opacity: 0, x: 100 }}
             animate={phase === 'MATCH_FOUND' ? { opacity: 1, x: 0 } : { opacity: 0, x: 100 }}
             transition={{ delay: 0.8, type: 'spring', damping: 15, stiffness: 100 }}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '200px' }}
+            className="w-[44%] sm:w-[200px]"
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
           >
             <motion.div
               animate={{ y: [-4, 4, -4] }}
               transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-              className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-tr from-[#FFA249] via-[#E873C3] to-[#8D37D6] p-[3px] shadow-[0_0_30px_rgba(232,115,195,0.6)] overflow-hidden relative flex items-center justify-center pointer-events-auto"
+              className="w-20 h-20 sm:w-36 sm:h-36 rounded-full bg-gradient-to-tr from-[#FFA249] via-[#E873C3] to-[#8D37D6] p-[3px] shadow-[0_0_30px_rgba(232,115,195,0.6)] overflow-hidden relative flex items-center justify-center pointer-events-auto"
             >
               <img
                 src={getAvatarUrl(opponent?.avatar)}
@@ -620,9 +625,9 @@ export default function MatchmakingCinematic({
               )}
             </motion.div>
 
-            <div style={{ marginTop: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'white', letterSpacing: '1px' }}>{opponent?.username || 'Opponent'}</div>
-              <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '1rem', marginTop: '4px', letterSpacing: '1px' }}>
+            <div className="mt-3 sm:mt-5 text-center w-full">
+              <div className="text-base sm:text-2xl font-bold text-white tracking-wide truncate">{opponent?.username || 'Opponent'}</div>
+              <div className="text-white/60 text-xs sm:text-base mt-1 tracking-wide">
                 ELO <span style={{ color: '#00FFE9', fontWeight: 'bold' }}>{opponent?.elo || 1000}</span>
               </div>
             </div>
@@ -638,7 +643,8 @@ export default function MatchmakingCinematic({
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              style={{ position: 'absolute', bottom: '18%', pointerEvents: 'none', textAlign: 'center' }}
+              className="bottom-[7%] sm:bottom-[18%] px-4"
+              style={{ position: 'absolute', pointerEvents: 'none', textAlign: 'center' }}
             >
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '2rem' }}>💨</span>
@@ -664,7 +670,8 @@ export default function MatchmakingCinematic({
               initial={{ opacity: 0, y: 30, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ delay: 1.2, type: 'spring', damping: 15, stiffness: 100 }}
-              style={{ position: 'absolute', bottom: '18%', pointerEvents: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}
+              className="bottom-[7%] sm:bottom-[18%] px-4"
+              style={{ position: 'absolute', pointerEvents: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}
             >
               <button
                 disabled={isReady}

@@ -592,8 +592,8 @@ export default function Navbar() {
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               style={{
-                width: "36px",
-                height: "36px",
+                width: "44px",
+                height: "44px",
                 borderRadius: "8px",
                 display: "flex",
                 alignItems: "center",
