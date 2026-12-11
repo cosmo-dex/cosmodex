@@ -14,7 +14,6 @@ import {
 interface TourStep {
   id: string;
   selector: string; // DOM selector to highlight
-  position: "top" | "bottom" | "left" | "right" | "center";
   icon: React.ReactNode;
   title: string;
   subtitle: string;
@@ -28,8 +27,7 @@ interface TourStep {
 const MOBILE_MENU_STEP: TourStep = {
   id: "menu",
   selector: "button[aria-label='Open menu'], button[aria-label='Close menu']",
-  position: "bottom",
-  icon: <Menu className="w-6 h-6" />,
+  icon: <Menu className="size-[24px]" />,
   title: "Navigation Menu",
   subtitle: "Explore CosmoDex",
   description:
@@ -44,8 +42,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "login",
     selector: "a[href='/onboarding']",
-    position: "bottom",
-    icon: <Rocket className="w-6 h-6" />,
+    icon: <Rocket className="size-[24px]" />,
     title: "Welcome to CosmoDex!",
     subtitle: "Start Your Cosmic Journey",
     description:
@@ -58,8 +55,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "battle",
     selector: "a[href='/battle']",
-    position: "bottom",
-    icon: <Swords className="w-6 h-6" />,
+    icon: <Swords className="size-[24px]" />,
     title: "Battle Arena",
     subtitle: "Compete against others",
     description: "Click here to enter the Battle Arena and test your coding skills against other developers in real-time!",
@@ -130,61 +126,58 @@ export default function WebsiteTour() {
     if (!isVisible) return;
     const activeSteps = window.innerWidth < 768 ? [MOBILE_MENU_STEP, ...TOUR_STEPS] : TOUR_STEPS;
     const step = activeSteps[Math.min(currentStep, activeSteps.length - 1)];
-    
-    // Slight delay to allow DOM to render/settle
-    setTimeout(() => {
-      const isMobileViewport = window.innerWidth < 768;
-      let el: Element | null = null;
 
-      if (isMobileViewport) {
-        const candidates = document.querySelectorAll(`header ${step.selector}`);
-        for (const candidate of candidates) {
-          const r = candidate.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && window.getComputedStyle(candidate).display !== "none") {
-            el = candidate;
-            break;
-          }
-        }
-        if (!el) {
-          const menuBtn = document.querySelector(
-            "header button[aria-label='Open menu'], header button[aria-label='Close menu']"
-          );
-          if (menuBtn) {
-            const r = menuBtn.getBoundingClientRect();
-            if (r.width > 0 && r.height > 0) {
-              el = menuBtn;
-            }
-          }
-        }
-      } else {
-        el = document.querySelector(step.selector);
-        if (el && window.getComputedStyle(el).display === "none") {
-          el = null;
+    const isMobileViewport = window.innerWidth < 768;
+    let el: Element | null = null;
+
+    if (isMobileViewport) {
+      const candidates = document.querySelectorAll(`header ${step.selector}`);
+      for (const candidate of candidates) {
+        const r = candidate.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && window.getComputedStyle(candidate).display !== "none") {
+          el = candidate;
+          break;
         }
       }
-
-      if (el && step.selector !== 'body') {
-        const rect = el.getBoundingClientRect();
-        // Ancestors (e.g. hidden md:flex nav) can hide `el` even when `el` itself is not `display: none`
-        if (rect.width <= 0 || rect.height <= 0) {
-          setTargetRect(null);
-          return;
-        }
-        setTargetRect(rect);
-        // Scroll into view gently if needed
-        const isFullyVisible = (
-          rect.top >= 0 &&
-          rect.left >= 0 &&
-          rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
-          rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+      if (!el) {
+        const menuBtn = document.querySelector(
+          "header button[aria-label='Open menu'], header button[aria-label='Close menu']"
         );
-        if (!isFullyVisible) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (menuBtn) {
+          const r = menuBtn.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            el = menuBtn;
+          }
         }
-      } else {
-        setTargetRect(null); // center fallback
       }
-    }, 100);
+    } else {
+      el = document.querySelector(step.selector);
+      if (el && window.getComputedStyle(el).display === "none") {
+        el = null;
+      }
+    }
+
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      // Ancestors (e.g. hidden md:flex nav) can hide `el` even when `el` itself is not `display: none`
+      if (rect.width <= 0 || rect.height <= 0) {
+        setTargetRect(null);
+        return;
+      }
+      setTargetRect(rect);
+      // Scroll into view gently if needed
+      const isFullyVisible = (
+        rect.top >= 0 &&
+        rect.left >= 0 &&
+        rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+        rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+      );
+      if (!isFullyVisible) {
+        el.scrollIntoView({ behavior: "instant", block: "nearest" });
+      }
+    } else {
+      setTargetRect(null); // center fallback
+    }
   }, [currentStep, isVisible]);
 
   useEffect(() => {
@@ -196,23 +189,25 @@ export default function WebsiteTour() {
   }, []);
 
   useEffect(() => {
-    if (isVisible) {
-      measureTarget();
-      window.addEventListener('resize', measureTarget);
-      window.addEventListener('scroll', measureTarget);
-      const headerEl = document.querySelector('header');
-      const observer = headerEl
-        ? new MutationObserver(() => measureTarget())
-        : null;
-      if (headerEl && observer) {
-        observer.observe(headerEl, { childList: true, subtree: true });
-      }
-      return () => {
-        window.removeEventListener('resize', measureTarget);
-        window.removeEventListener('scroll', measureTarget);
-        observer?.disconnect();
-      };
-    }
+    if (!isVisible) return;
+    let frame = 0;
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measureTarget);
+    };
+
+    scheduleMeasure();
+    window.addEventListener("resize", scheduleMeasure);
+    window.addEventListener("scroll", scheduleMeasure, { capture: true, passive: true });
+    const header = document.querySelector("header");
+    const observer = new MutationObserver(scheduleMeasure);
+    if (header) observer.observe(header, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", scheduleMeasure);
+      window.removeEventListener("scroll", scheduleMeasure, true);
+      observer.disconnect();
+    };
   }, [isVisible, measureTarget]);
 
   const handleComplete = useCallback(() => {
@@ -243,7 +238,9 @@ export default function WebsiteTour() {
   useEffect(() => {
     if (!isVisible) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight" || e.key === "Enter") handleNext();
+      const hasNativeAction = e.target instanceof HTMLElement &&
+        e.target.closest("button, a, input, select, textarea, [contenteditable]");
+      if (e.key === "ArrowRight" || (e.key === "Enter" && !hasNativeAction)) handleNext();
       if (e.key === "Escape") handleSkip();
     };
     window.addEventListener("keydown", handleKey);
@@ -256,36 +253,24 @@ export default function WebsiteTour() {
   const step = steps[safeIndex];
   const isLastStep = safeIndex === steps.length - 1;
 
-  // Calculate tooltip position when anchored to a target element
-  let tooltipStyle: React.CSSProperties | null = null;
-  const padding = 12; // padding around the spotlight
-
-  if (targetRect && step.position !== "center") {
-    const spaceBelow = window.innerHeight - targetRect.bottom;
-    const spaceAbove = targetRect.top;
-    const cardWidth = Math.min(350, window.innerWidth - 32);
-    const clampedLeft = Math.max(16, Math.min(targetRect.left + (targetRect.width / 2) - (cardWidth / 2), window.innerWidth - cardWidth - 16));
-    const approxHeight = 260;
-
-    if (step.position === "bottom" || (step.position === "left" && window.innerWidth < 1024)) {
-       // Prefer bottom if on mobile, or explicitly requested
-       if (spaceBelow > 300 || spaceBelow > spaceAbove) {
-         tooltipStyle = {
-           top: Math.max(16, Math.min(targetRect.bottom + padding + 16, window.innerHeight - approxHeight - 16)),
-           left: clampedLeft,
-         };
-       } else {
-         // Fallback to top
-         tooltipStyle = {
-           top: Math.max(16, targetRect.top - padding - 16 - 220),
-           left: clampedLeft,
-         };
-       }
-    } else if (step.position === "left") {
-      tooltipStyle = {
-        top: Math.max(20, targetRect.top + (targetRect.height/2) - 110),
-        left: targetRect.left - padding - 360,
-      };
+  const padding = 12;
+  const margin = 16;
+  let tooltipStyle: React.CSSProperties | undefined;
+  if (targetRect && targetRect.width > 0 && targetRect.height > 0) {
+    const width = Math.min(350, window.innerWidth - margin * 2);
+    const left = Math.max(margin, Math.min(
+      targetRect.left + (targetRect.width - width) / 2,
+      window.innerWidth - width - margin,
+    ));
+    const below = targetRect.bottom + padding + margin;
+    const above = targetRect.top - padding - margin;
+    const availableBelow = window.innerHeight - below - margin;
+    const availableAbove = above - margin;
+    // Center the card in short viewports if neither side can fit its controls comfortably.
+    if (availableBelow >= 260 || availableAbove >= 260) {
+      tooltipStyle = availableBelow >= 260
+        ? { top: below, left, width, maxHeight: availableBelow }
+        : { bottom: window.innerHeight - above, left, width, maxHeight: availableAbove };
     }
   }
 
@@ -348,16 +333,17 @@ export default function WebsiteTour() {
               className={
                 tooltipStyle
                   ? "fixed inset-0 z-10 pointer-events-none"
-                  : "fixed inset-0 z-10 flex items-center justify-center p-4 pointer-events-none"
+                  : "fixed inset-0 z-10 flex items-center justify-center p-[16px] pointer-events-none"
               }
             >
             <motion.div
+              data-lenis-prevent-wheel
               className={
                 tooltipStyle
-                  ? "absolute z-10 w-[calc(100vw-32px)] max-w-[350px] pointer-events-auto"
-                  : "relative z-10 w-full max-w-[350px] max-h-[90dvh] overflow-y-auto pointer-events-auto"
+                  ? "absolute z-10 overflow-y-auto overscroll-contain pointer-events-auto"
+                  : "relative z-10 w-full max-w-[350px] max-h-[calc(100dvh-32px)] overflow-y-auto overscroll-contain pointer-events-auto"
               }
-              style={tooltipStyle ?? undefined}
+              style={tooltipStyle}
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -378,10 +364,10 @@ export default function WebsiteTour() {
                   transition={{ duration: 0.5, ease: "easeInOut" }}
                 />
 
-                <div className="p-6">
-                  <div className="flex items-start gap-4 mb-4">
+                <div className="p-[clamp(16px,6vw,24px)]">
+                  <div className="flex items-start gap-[16px] mb-[16px]">
                     <motion.div
-                      className={`shrink-0 inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br ${step.gradient}`}
+                      className={`shrink-0 inline-flex items-center justify-center size-[48px] rounded-xl bg-gradient-to-br ${step.gradient}`}
                       style={{
                         boxShadow: `0 4px 15px ${step.glowColor}, inset 0 1px 0 rgba(255,255,255,0.2)`,
                       }}
@@ -391,44 +377,46 @@ export default function WebsiteTour() {
                       <div className="text-white">{step.icon}</div>
                     </motion.div>
                     
-                    <div>
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
                       <h3 className="text-lg font-bold text-white mb-0.5 leading-tight font-display tracking-wide">
                         {step.title}
                       </h3>
-                      <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: step.accentColor }}>
+                      <p className="text-[0.6875rem] font-bold uppercase tracking-wider" style={{ color: step.accentColor }}>
                         {step.subtitle}
                       </p>
                     </div>
                   </div>
 
-                  <p className="text-sm leading-relaxed text-white/70 mb-6">
+                  <p className="text-sm leading-relaxed text-white/70 mb-[24px]">
                     {step.description}
                   </p>
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-[8px]">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">
+                      <span className="text-[0.625rem] font-bold text-white/40 uppercase tracking-widest">
                         {safeIndex + 1} / {steps.length}
                       </span>
                       <StepIndicators steps={steps} current={safeIndex} />
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={handleSkip}
-                        className="px-3 py-2.5 sm:py-1.5 text-xs text-white/40 hover:text-white/80 font-medium transition-colors cursor-pointer"
-                      >
-                        {isLastStep ? "" : "Skip"}
-                      </button>
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-[8px]">
+                      {!isLastStep && (
+                        <button
+                          onClick={handleSkip}
+                          className="min-h-[44px] px-[12px] py-[10px] sm:min-h-0 sm:py-1.5 text-xs text-white/40 hover:text-white/80 font-medium transition-colors cursor-pointer"
+                        >
+                          Skip
+                        </button>
+                      )}
                       <button
                         onClick={handleNext}
-                        className={`flex items-center gap-1.5 px-4 py-2.5 sm:py-1.5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r ${step.gradient} hover:opacity-90 transition-all cursor-pointer shadow-lg`}
+                        className={`flex min-h-[44px] items-center gap-[6px] px-[16px] py-[10px] sm:min-h-0 sm:py-1.5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r ${step.gradient} hover:opacity-90 transition-all cursor-pointer shadow-lg`}
                         style={{
                           boxShadow: `0 4px 15px ${step.glowColor}`,
                         }}
                       >
                         {isLastStep ? "Finish" : "Next"}
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="size-[16px]" />
                       </button>
                     </div>
                   </div>

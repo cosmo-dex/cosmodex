@@ -97,7 +97,7 @@ Start your Python journey today and code your way through the cosmos!`,
     author: {
       name: 'Alex Chen',
       role: 'Lead Instructor',
-      avatar: '/images/avatars/stellar.webp'
+      avatar: ''
     },
     coverImage: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1200&auto=format&fit=crop',
     readTime: '8 min read',
@@ -139,7 +139,7 @@ Ready to climb the leaderboard? Your next victory awaits!`,
     author: {
       name: 'Maria Rodriguez',
       role: 'Competitive Programming Expert',
-      avatar: '/images/avatars/cosmic.webp'
+      avatar: ''
     },
     coverImage: 'https://images.unsplash.com/photo-1518709268805-4e9042af2e88?q=80&w=1200&auto=format&fit=crop',
     readTime: '6 min read',
@@ -150,6 +150,17 @@ Ready to climb the leaderboard? Your next victory awaits!`,
     updatedAt: new Date('2024-01-05').toISOString(),
   }
 ];
+
+const publicationDateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function formatPublicationDate(isoDate: string): string {
+  return publicationDateFormat.format(new Date(isoDate));
+}
 
 export function getValidImageUrl(
   url?: string | null,

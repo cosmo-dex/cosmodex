@@ -31,6 +31,11 @@ export default function BattleArenaHero() {
         <p className="text-white/70 text-xs sm:text-sm font-medium tracking-wide max-w-lg mx-auto">
           1v1 Competitive Coding & MCQ Speed Battles
         </p>
+        <p className="mt-2 max-w-lg mx-auto text-xs sm:text-sm text-white/70">
+          Go head-to-head against another player in a timed coding or multiple-choice match.
+          Solve the coding challenge and run your solution against automated tests, or
+          race to answer programming questions in a speed battle.
+        </p>
       </div>
     </section>
   );

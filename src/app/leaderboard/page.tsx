@@ -1,15 +1,14 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
 import Navbar from "@/components/navbar/Navbar";
 import Leaderboard from "@/components/leaderboard/Leaderboard";
 
 import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
-
 export const metadata: Metadata = {
   title: "Galactic Leaderboard — Top Coders & Global League Rankings",
   description:
-    "See the top CosmoDex coders ranked by XP across 1v1 coding battles, algorithm challenges, and global standings. Climb from Explorer to Celestial Master.",
+    "Explore CosmoDex learning and battle rankings. See global XP standings and Elo rankings for 1v1 coding and multiple-choice battles.",
   keywords: [
     "coding leaderboard",
     "top coders",
@@ -21,13 +20,13 @@ export const metadata: Metadata = {
     "best competitive programmers",
   ],
   alternates: {
-    canonical: `${appUrl}/leaderboard`,
+    canonical: `${siteOrigin}/leaderboard`,
   },
   openGraph: {
     title: "Galactic Leaderboard — Top Coders & League Rankings | CosmoDex",
     description:
-      "See the top CosmoDex coders ranked by XP across 1v1 coding battles and global league standings.",
-    url: `${appUrl}/leaderboard`,
+      "See global XP standings and Elo rankings for 1v1 coding and multiple-choice battles.",
+    url: `${siteOrigin}/leaderboard`,
     siteName: "CosmoDex",
     type: "website",
   },
@@ -35,7 +34,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Galactic Leaderboard — Top Coders & League Rankings | CosmoDex",
     description:
-      "See the top CosmoDex coders ranked by XP across 1v1 coding battles and global league standings.",
+      "See global XP standings and Elo rankings for 1v1 coding and multiple-choice battles.",
   },
   robots: {
     index: true,
@@ -55,8 +54,8 @@ export default function LeaderboardPage() {
     <div className="min-h-screen bg-[#090214] text-white">
       <BreadcrumbSchema
         items={[
-          { name: "Home", url: appUrl },
-          { name: "Leaderboard", url: `${appUrl}/leaderboard` },
+          { name: "Home", url: siteOrigin },
+          { name: "Leaderboard", url: `${siteOrigin}/leaderboard` },
         ]}
       />
       <Navbar />

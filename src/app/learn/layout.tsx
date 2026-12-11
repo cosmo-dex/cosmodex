@@ -1,12 +1,11 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
 import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
-
 export const metadata: Metadata = {
-  title: "Learn Python & Coding for Beginners",
+  title: "Python & HTML Courses for Beginners",
   description:
-    "Learn Python online with beginner-friendly courses, interactive coding lessons, and programming exercises designed for students and first-time learners.",
+    "Learn Python and HTML online with beginner-friendly courses, interactive coding lessons, and hands-on exercises.",
   keywords: [
     "learn Python online",
     "Python course for beginners",
@@ -17,13 +16,13 @@ export const metadata: Metadata = {
     "python programming course"
   ],
   alternates: {
-    canonical: `${appUrl}/learn`,
+    canonical: `${siteOrigin}/learn`,
   },
   openGraph: {
     title: "Learn to Code — Gamified Programming Courses | CosmoDex",
     description:
-      "Master Python, SQL, and computer science fundamentals through hands-on gamified courses, XP rewards, and interactive quests.",
-    url: `${appUrl}/learn`,
+      "Learn Python and HTML through hands-on courses, interactive exercises, and quizzes.",
+    url: `${siteOrigin}/learn`,
     siteName: "CosmoDex",
     type: "website",
   },
@@ -31,7 +30,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Learn to Code — Gamified Programming Courses | CosmoDex",
     description:
-      "Master Python, SQL, and computer science fundamentals with hands-on gamified courses and quests.",
+      "Learn Python and HTML through hands-on courses, interactive exercises, and quizzes.",
   },
   robots: {
     index: true,
@@ -55,8 +54,8 @@ export default function LearnLayout({
     <>
       <BreadcrumbSchema
         items={[
-          { name: "Home", url: appUrl },
-          { name: "Learn", url: `${appUrl}/learn` },
+          { name: "Home", url: siteOrigin },
+          { name: "Learn", url: `${siteOrigin}/learn` },
         ]}
       />
       {children}

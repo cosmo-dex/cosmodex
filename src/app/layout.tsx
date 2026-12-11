@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { displayFont, bodyFont, monoFont, interFont, firaSansFont } from "@/fonts";
@@ -5,16 +6,14 @@ import "./globals.css";
 import SmoothScroll from "@/components/landing/SmoothScroll";
 import Providers from "@/components/providers/Providers";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
+  metadataBase: new URL(siteOrigin),
   title: {
     default: "CosmoDex — Learn to Code, Practice Python & Compete in Coding Battles",
     template: "%s | CosmoDex",
   },
   description:
-    "CosmoDex is a coding platform for beginners and students to learn Python online, practice coding challenges, and compete in real-time 1v1 coding battles.",
+    "Learn Python and HTML with interactive lessons, practice coding challenges, and compete in real-time 1v1 coding battles on CosmoDex.",
   keywords: [
     "learn Python online",
     "Python course for beginners",
@@ -30,16 +29,13 @@ export const metadata: Metadata = {
     "Gamified Coding Platform to Learn Programming",
   ],
   applicationName: "CosmoDex",
-  authors: [{ name: "CosmoDex Team", url: appUrl }],
+  authors: [{ name: "CosmoDex Team", url: siteOrigin }],
   creator: "CosmoDex",
   publisher: "CosmoDex",
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
-  },
-  alternates: {
-    canonical: appUrl,
   },
   icons: {
     icon: [
@@ -49,30 +45,6 @@ export const metadata: Metadata = {
     ],
     shortcut: "/favicon-48x48.png",
     apple: "/icon-192.png",
-  },
-  openGraph: {
-    title: "CosmoDex — Gamified Coding Platform for Students",
-    description:
-      "Learn to code through interactive courses, 1v1 Space Battles, and level up across cosmic league ranks. Learn. Code. Battle. Level Up. Earn.",
-    url: appUrl,
-    siteName: "CosmoDex",
-    locale: "en_US",
-    type: "website",
-    images: [
-      {
-        url: `${appUrl}/opengraph-image`,
-        width: 1200,
-        height: 630,
-        alt: "CosmoDex — Gamified Coding Platform for Students",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "CosmoDex — Gamified Coding Platform for Students",
-    description:
-      "Learn programming, practice Python & SQL, and compete in real-time 1v1 Space Coding Battles.",
-    images: [`${appUrl}/opengraph-image`],
   },
   robots: {
     index: true,
@@ -90,120 +62,6 @@ export const metadata: Metadata = {
   },
 };
 
-const jsonLdData = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": `${appUrl}/#organization`,
-      name: "CosmoDex",
-      alternateName: ["CosmoDeX", "Cosmo Dex"],
-      url: appUrl,
-      logo: `${appUrl}/images/logo.webp`,
-      email: "connect.cosmodex@gmail.com",
-      sameAs: [
-        "https://github.com/cosmo-dex",
-        "https://x.com/cosmodex",
-        "https://www.linkedin.com/company/cosmodex"
-      ],
-      description:
-        "CosmoDex is a gamified coding platform designed for students and aspiring developers to learn programming, practice coding, and compete in 1v1 battles.",
-    },
-    {
-      "@type": "WebSite",
-      "@id": `${appUrl}/#website`,
-      url: appUrl,
-      name: "CosmoDex",
-      alternateName: ["CosmoDeX", "Cosmo Dex"],
-      publisher: {
-        "@id": `${appUrl}/#organization`,
-      },
-      potentialAction: {
-        "@type": "SearchAction",
-        target: `${appUrl}/learn?q={search_term_string}`,
-        "query-input": "required name=search_term_string",
-      },
-    },
-    {
-      "@type": "EducationalApplication",
-      "@id": `${appUrl}/#application`,
-      name: "CosmoDex Gamified Coding Platform",
-      operatingSystem: "Web",
-      applicationCategory: "EducationalApplication",
-      educationalUse: "Coding & Programming Practice",
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD",
-      },
-      description:
-        "Interactive gamified platform for students to practice Python, SQL, and compete in 1v1 Space Battles.",
-    },
-    {
-      "@type": "FAQPage",
-      "@id": `${appUrl}/#faq`,
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: "What is CosmoDex?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "CosmoDex is a gamified coding platform for students where learners can learn programming, practice coding, complete challenges, compete in 1v1 Space Battles, progress through cosmic league ranks, and earn rewards.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "What is a 1v1 Space Battle on CosmoDex?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Space Battle is a flagship 1v1 multiplayer coding arena where two players compete head-to-head in real time using their programming and problem-solving skills.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "What programming languages can I practice on CosmoDex?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "CosmoDex provides hands-on learning and practice for Python, SQL, data structures, algorithms, and core computer science fundamentals.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "How is CosmoDex different from LeetCode or HackerRank?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Unlike traditional problem sets, CosmoDex is student-focused and combines gamified level progression (XP, streaks, ranks) with real-time 1v1 Space Coding Battles and tangible rewards.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Is CosmoDex a good alternative to Codédex and LeetCode?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Yes. CosmoDex provides beginner-friendly gamified quests and interactive courses like Codédex, but introduces real-time multiplayer 1v1 coding duels, college hackathons, and Elo ratings to prepare students for real-world technical assessments.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Where can I find free coding practice sites to learn Python and Java?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "CosmoDex is a free coding platform where students can practice Python, Java, SQL, and data structures with interactive courses, real-time code challenges, and instant automated feedback.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "What makes CosmoDex a fun coding game for students?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "CosmoDex combines programming education with multiplayer gaming mechanics: earn XP, maintain streaks, climb 6 cosmic league ranks, and compete in live 1v1 Space Battles.",
-          },
-        },
-      ],
-    },
-  ],
-};
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -213,16 +71,6 @@ export default function RootLayout({
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#050508" />
-        <link rel="icon" href="/favicon-48x48.png" sizes="48x48" type="image/png" />
-        <link rel="icon" href="/icon-96.png" sizes="96x96" type="image/png" />
-        <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />
-        <link rel="shortcut icon" href="/favicon-48x48.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/icon-192.png" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdData) }}
-        />
-      
         {/* for ads */}
         {/* <Script src="https://abscloud.org/1/592ec7429696819bdbed6840e82ee112" strategy="beforeInteractive" data-cfasync="false" /> */}
       </head>

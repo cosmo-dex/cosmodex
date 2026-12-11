@@ -1,7 +1,5 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
-import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
-
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
 
 export const metadata: Metadata = {
   title: "Coding Events & Competitions for Students",
@@ -16,13 +14,13 @@ export const metadata: Metadata = {
     "coding contests for beginners",
   ],
   alternates: {
-    canonical: `${appUrl}/events`,
+    canonical: `${siteOrigin}/events`,
   },
   openGraph: {
     title: "Coding Events & Competitions | CosmoDex",
     description:
       "Explore coding events, student hackathons, and online challenges designed for learners who want to practice and compete.",
-    url: `${appUrl}/events`,
+    url: `${siteOrigin}/events`,
     siteName: "CosmoDex",
     type: "website",
   },
@@ -50,15 +48,5 @@ export default function EventsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <>
-      <BreadcrumbSchema
-        items={[
-          { name: "Home", url: appUrl },
-          { name: "Events", url: `${appUrl}/events` },
-        ]}
-      />
-      {children}
-    </>
-  );
+  return children;
 }

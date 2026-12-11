@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/seo";
 import NavbarNew from "@/components/landing/NavbarNew";
 import HeroSection from "@/components/landing/HeroSection";
 import CoursesSection from "@/components/landing/CoursesSection";
@@ -7,18 +8,16 @@ import JoinClubSection from "@/components/landing/JoinClubSection";
 import DevsSection from "@/components/landing/DevsSection";
 import Footer from "@/components/landing/Footer";
 import ScrollAnimation from "@/components/landing/ScrollAnimation";
-import SmoothScroll from "@/components/landing/SmoothScroll";
 import ClickParticles from "@/components/landing/ClickParticles";
 import FAQSection from "@/components/faq/FAQSection";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
 
 export const metadata = {
   title: "CosmoDeX — Start Your Coding Expedition",
   description:
     "Learn to code through interactive courses, battle challenges, and level up your skills. One expedition at a time.",
   alternates: {
-    canonical: appUrl,
+    canonical: new URL("/", siteOrigin).href,
   },
   robots: {
     index: false,
@@ -49,9 +48,6 @@ export default function LandingPage() {
 
       {/* Scroll-driven 240-frame animation — fixed behind all content */}
       <ScrollAnimation />
-
-      {/* Lenis smooth scrolling */}
-      <SmoothScroll />
 
       {/* Navigation */}
       <NavbarNew />
@@ -86,7 +82,7 @@ export default function LandingPage() {
           SEO-friendly FAQ section with interactive accordion.
          ───────────────────────────────────────────────────────────── */}
 
-      <FAQSection />
+      <FAQSection includeStructuredData={false} />
 
       {/* ─────────────────────────────────────────────────────────────
           FOOTER

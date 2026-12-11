@@ -12,12 +12,12 @@ const faqs = [
   {
     question: "How does CosmoDex help students learn coding?",
     answer:
-      "CosmoDex combines structured programming courses in Python, SQL, and CS fundamentals with hands-on practice, gamified level progression, and real-time multiplayer coding challenges.",
+      "CosmoDex offers interactive Python and HTML courses. Learners can work through lessons and quizzes, practice coding, and track their progress.",
   },
   {
     question: "Is CosmoDex free to use?",
     answer:
-      "CosmoDex offers free access to core learning courses, coding practice, and battle matches, with optional Pro features like AI-powered automated code reviews.",
+      "You can start the Python and HTML courses, practice coding, and join 1v1 battles for free.",
   },
   {
     question: "How does coding practice work on CosmoDex?",
@@ -35,9 +35,9 @@ const faqs = [
       "Earn XP from solving lessons, winning battle matches, and maintaining daily streaks to level up and climb across 6 Cosmic League Ranks (Explorer to Celestial Master).",
   },
   {
-    question: "Does CosmoDex support AI-powered code reviews?",
+    question: "What feedback do I get when I practice coding?",
     answer:
-      "Yes! CosmoDex includes AI-powered code analysis that evaluates code style, performance, edge cases, and provides actionable recommendations to improve your programming skills.",
+      "Coding challenges use automated tests to check whether your solution produces the expected results. Quizzes show feedback on your answers.",
   },
   {
     question: "How is CosmoDex different from LeetCode or HackerRank?",
@@ -45,14 +45,14 @@ const faqs = [
       "Unlike traditional problem sets, CosmoDex is student-focused and combines gamified level progression (XP, streaks, ranks) with real-time 1v1 Space Coding Battles and tangible rewards.",
   },
   {
-    question: "Is CosmoDex a good alternative to Codédex and LeetCode?",
+    question: "Where can I find CosmoDex coding events?",
     answer:
-      "Yes. CosmoDex provides beginner-friendly gamified quests and interactive courses like Codédex, but introduces real-time multiplayer 1v1 coding duels, college hackathons, and Elo ratings to prepare students for real-world technical assessments.",
+      "Check the Events page for current listings. Each event page lists its schedule, eligibility, and participation details when supplied by the organizer.",
   },
   {
-    question: "Where can I find free coding practice sites to learn Python and Java?",
+    question: "Which courses can I start on CosmoDex?",
     answer:
-      "CosmoDex is a free coding platform where students can practice Python, Java, SQL, and data structures with interactive courses, real-time code challenges, and instant automated feedback.",
+      "The course catalog currently offers Python fundamentals and HTML5 web semantics. Upcoming courses are marked Coming Soon.",
   },
   {
     question: "What makes CosmoDex a fun coding game for students?",
@@ -61,7 +61,7 @@ const faqs = [
   },
 ] as const;
 
-export function FAQSection() {
+export function FAQSection({ includeStructuredData = true }: { includeStructuredData?: boolean }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const faqStructuredData = {
@@ -93,15 +93,17 @@ export function FAQSection() {
       }}
     >
       {/* FAQ structured data for search engines */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(faqStructuredData).replace(
-            /</g,
-            "\\u003c"
-          ),
-        }}
-      />
+      {includeStructuredData && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(faqStructuredData).replace(
+              /</g,
+              "\\u003c"
+            ),
+          }}
+        />
+      )}
 
       {/* Subtle Background Glow */}
       <div

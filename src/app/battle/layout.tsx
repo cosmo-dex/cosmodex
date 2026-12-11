@@ -1,7 +1,6 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
 import "../globals.css";
-
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
 
 export const metadata: Metadata = {
   title: "Coding Battles & Challenges",
@@ -19,13 +18,13 @@ export const metadata: Metadata = {
     "master programming"
   ],
   alternates: {
-    canonical: `${appUrl}/battle`,
+    canonical: `${siteOrigin}/battle`,
   },
   openGraph: {
     title: "Battle Arena — 1v1 Real-Time Coding Battles | CosmoDex",
     description:
       "Two players. One coding battle. Your code is your weapon. Compete in real-time 1v1 coding challenges.",
-    url: `${appUrl}/battle`,
+    url: `${siteOrigin}/battle`,
     siteName: "CosmoDex",
     type: "website",
   },

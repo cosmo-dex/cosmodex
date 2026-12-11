@@ -1,7 +1,9 @@
+import { siteOrigin } from "@/lib/seo";
+
 interface EventSchemaProps {
   name: string;
-  description: string;
-  startDate?: string | null;
+  description?: string;
+  startDate: string;
   endDate?: string | null;
   url: string;
   imageUrl?: string | null;
@@ -20,33 +22,21 @@ export default function EventSchema({
     "@type": "Event",
     name,
     description,
-    startDate: startDate || undefined,
+    startDate,
     endDate: endDate || undefined,
-    eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
-    location: {
-      "@type": "VirtualLocation",
-      url,
-    },
+    url,
     image: imageUrl ? [imageUrl] : undefined,
     organizer: {
       "@type": "Organization",
       name: "CosmoDex",
-      url: "https://www.cosmodex.in",
-    },
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      url,
+      url: siteOrigin,
     },
   };
 
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
     />
   );
 }

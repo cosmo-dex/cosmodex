@@ -1,69 +1,19 @@
-import { MetadataRoute } from 'next';
-import { getAllBlogs } from '@/lib/blogs';
+import type { MetadataRoute } from "next";
+import { getAllBlogs } from "@/lib/blogs";
+import { siteOrigin } from "@/lib/seo";
+
+const publicPaths = [
+  "/", "/learn", "/learn/python", "/learn/html", "/battle", "/leaderboard", "/events", "/blog", "/support",
+];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.cosmodex.in';
-  const currentDate = new Date();
+  const posts = await getAllBlogs();
 
-  const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: baseUrl,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/learn`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/learn/python`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/battle`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/leaderboard`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/events`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/support`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
+  return [
+    ...publicPaths.map((path) => ({ url: new URL(path, siteOrigin).href })),
+    ...posts.map((post) => ({
+      url: new URL("/blog/" + encodeURIComponent(post.slug), siteOrigin).href,
+      lastModified: new Date(post.updatedAt || post.publishedAt),
+    })),
   ];
-
-  // Dynamic blog articles
-  const allBlogs = await getAllBlogs();
-  const blogRoutes: MetadataRoute.Sitemap = allBlogs.map((post) => ({
-    url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: new Date(post.publishedAt),
-    changeFrequency: 'monthly',
-    priority: 0.8,
-  }));
-
-  return [...staticRoutes, ...blogRoutes];
 }

@@ -521,14 +521,14 @@ export default function LearnPage() {
           <div className="absolute inset-0 bg-black/55 pointer-events-none z-10" />
 
           <div className="relative z-20 h-full w-full flex flex-col items-center justify-center text-center px-4">
-            <motion.h1
+            <motion.p
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.7, delay: 0.1 }}
               className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-display font-black tracking-wider text-white filter drop-shadow-[0_0_30px_rgba(232,115,195,0.4)]"
             >
               Cosmo<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6]">DeX</span>
-            </motion.h1>
+            </motion.p>
             <p className="text-xs sm:text-sm md:text-base font-sans text-white/80 tracking-widest uppercase mt-3 font-semibold drop-shadow-md">
               Coding Expedition Platform
             </p>

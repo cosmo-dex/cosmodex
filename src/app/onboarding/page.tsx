@@ -5,7 +5,8 @@ import { Suspense } from "react";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Onboarding | CosmoDex",
+  title: "Get Started",
+  description: "Set up your CosmoDex profile or sign in to continue to your courses and battles.",
   robots: {
     index: false,
     follow: false,

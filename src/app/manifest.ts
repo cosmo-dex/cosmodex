@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "CosmoDex — Gamified Coding Platform",
     short_name: "CosmoDex",
     description:
-      "Gamified coding platform for students. Practice Python, SQL, complete challenges, and compete in real-time 1v1 Space Battles.",
+      "Gamified coding platform for students. Learn Python and HTML, complete challenges, and compete in real-time 1v1 Space Battles.",
     start_url: "/",
     display: "standalone",
     background_color: "#050508",

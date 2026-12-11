@@ -37,12 +37,6 @@ const LinkedinIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const DiscordIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 5s-2.7-1.7-5.5-2.2c-.3.6-.6 1.3-.8 2-3.1-.3-6.2-.3-9.3 0-.2-.7-.5-1.4-.8-2-2.8.5-5.5 2.2-5.5 2.2C-2.2 14.8.4 23.4.4 23.4c3.3 2.5 6.4 3.1 6.4 3.1l1.1-1.4c-2.3-.7-4.1-1.7-4.1-1.7s.3.2.7.4c4 2.2 8.4 2.2 12.3.2.4-.2.9-.5 1.4-.8 0 0-1.8 1-4.1 1.7l1.1 1.4s3.1-.6 6.4-3.1c0 0 2.6-8.6-2.5-18.4zM8.5 16.5c-1.3 0-2.4-1.2-2.4-2.7 0-1.5 1.1-2.7 2.4-2.7 1.3 0 2.4 1.2 2.4 2.7 0 1.5-1.1 2.7-2.4 2.7zm7 0c-1.3 0-2.4-1.2-2.4-2.7 0-1.5 1.1-2.7 2.4-2.7 1.3 0 2.4 1.2 2.4 2.7 0 1.5-1.1 2.7-2.4 2.7z"></path>
-  </svg>
-);
-
 export default function Footer() {
   return (
     <footer className="w-full relative z-30 bg-[#070412]/90 border-t border-white/10 pt-12 pb-8 px-6 sm:px-12 mt-12 backdrop-blur-md">
@@ -90,9 +84,6 @@ export default function Footer() {
             <Link prefetch={false} href="/onboarding" className="text-white/70 hover:text-white hover:translate-x-1 text-xs font-medium transition-all w-fit cursor-pointer">
               Join the Crew
             </Link>
-            <a href="https://discord.gg" target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-white hover:translate-x-1 text-xs font-medium transition-all w-fit cursor-pointer">
-              Discord Server
-            </a>
             <Link prefetch={false} href="/support" className="text-white/70 hover:text-white hover:translate-x-1 text-xs font-medium transition-all w-fit cursor-pointer">
               Support & FAQ
             </Link>
@@ -122,10 +113,9 @@ export default function Footer() {
             {[
               { icon: InstagramIcon, color: "hover:text-[#E1306C]", href: "https://instagram.com" },
               { icon: TwitterIcon, color: "hover:text-[#1DA1F2]", href: "https://twitter.com" },
-              { icon: GithubIcon, color: "hover:text-white", href: "https://github.com" },
+              { icon: GithubIcon, color: "hover:text-white", href: "https://github.com/cosmo-dex" },
               { icon: YoutubeIcon, color: "hover:text-[#FF0000]", href: "https://youtube.com" },
               { icon: LinkedinIcon, color: "hover:text-[#0077B5]", href: "https://linkedin.com" },
-              { icon: DiscordIcon, color: "hover:text-[#5865F2]", href: "https://discord.gg" }
             ].map((social, idx) => {
               const Icon = social.icon;
               return (

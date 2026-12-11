@@ -103,7 +103,7 @@ export default async function Image() {
               fontWeight: 600,
             }}
           >
-            🐍 Python & SQL Quests
+            🐍 Python & HTML Courses
           </div>
           <div
             style={{

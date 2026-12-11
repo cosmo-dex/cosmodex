@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -5,7 +6,7 @@ import { notFound } from "next/navigation";
 import Navbar from "@/components/navbar/Navbar";
 import Footer from "@/components/landing/Footer";
 import RisingStars from "@/component/RisingStar";
-import { getBlogBySlug, getAllBlogs, getValidImageUrl } from "@/lib/blogs";
+import { formatPublicationDate, getBlogBySlug, getAllBlogs, getValidImageUrl } from "@/lib/blogs";
 import { getAvatarUrl } from "@/lib/avatar";
 import {
   ArrowLeft,
@@ -44,23 +45,23 @@ function renderMarkdown(content: string) {
 
     if (trimmed.startsWith("# ")) {
       return (
-        <h1 key={idx} className="text-3xl sm:text-4xl font-bold font-sans text-white mt-10 mb-4 border-b border-white/10 pb-3">
+        <h2 key={idx} className="text-3xl sm:text-4xl font-bold font-sans text-white mt-10 mb-4 border-b border-white/10 pb-3">
           {renderFormattedText(trimmed.replace("# ", ""))}
-        </h1>
+        </h2>
       );
     }
     if (trimmed.startsWith("## ")) {
       return (
-        <h2 key={idx} className="text-xl sm:text-2xl font-bold font-sans text-[#38bdf8] mt-8 mb-3">
+        <h3 key={idx} className="text-xl sm:text-2xl font-bold font-sans text-[#38bdf8] mt-8 mb-3">
           {renderFormattedText(trimmed.replace("## ", ""))}
-        </h2>
+        </h3>
       );
     }
     if (trimmed.startsWith("### ")) {
       return (
-        <h3 key={idx} className="text-lg sm:text-xl font-bold font-sans text-white mt-6 mb-2">
+        <h4 key={idx} className="text-lg sm:text-xl font-bold font-sans text-white mt-6 mb-2">
           {renderFormattedText(trimmed.replace("### ", ""))}
-        </h3>
+        </h4>
       );
     }
     if (trimmed.startsWith("```")) {
@@ -129,22 +130,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!post) {
     return {
-      title: "Dispatch Not Found | CosmoDex",
+      title: "Dispatch Not Found",
+      alternates: { canonical: null },
     };
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
 
   return {
-    title: `${post.title} | CosmoDex Blog`,
+    title: post.title,
     description: post.excerpt,
     alternates: {
-      canonical: `${appUrl}/blog/${post.slug}`,
+      canonical: `${siteOrigin}/blog/${post.slug}`,
     },
     openGraph: {
       title: post.title,
       description: post.excerpt,
-      url: `${appUrl}/blog/${post.slug}`,
+      url: `${siteOrigin}/blog/${post.slug}`,
       type: "article",
       publishedTime: post.publishedAt,
       authors: [post.author.name],
@@ -186,6 +187,8 @@ export default async function BlogPostDetailPage({ params }: Props) {
     description: post.excerpt,
     image: post.coverImage,
     datePublished: post.publishedAt,
+    dateModified: post.updatedAt,
+    mainEntityOfPage: siteOrigin + "/blog/" + post.slug,
     author: {
       "@type": "Person",
       name: post.author.name,
@@ -196,7 +199,7 @@ export default async function BlogPostDetailPage({ params }: Props) {
       name: "CosmoDex",
       logo: {
         "@type": "ImageObject",
-        url: "https://cosmodex.in/images/logo.webp",
+        url: siteOrigin + "/images/logo.webp",
       },
     },
   };
@@ -206,7 +209,7 @@ export default async function BlogPostDetailPage({ params }: Props) {
       {/* Structured Data Graph */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       <Navbar />
@@ -245,7 +248,7 @@ export default async function BlogPostDetailPage({ params }: Props) {
               <span className="text-gray-500 text-xs">•</span>
               <span className="flex items-center gap-1.5 text-xs text-gray-400 font-mono">
                 <Calendar size={14} className="text-purple-400" />
-                {post.publishedAt}
+                <time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time>
               </span>
             </div>
 
@@ -270,9 +273,9 @@ export default async function BlogPostDetailPage({ params }: Props) {
                   />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">
+                  <p className="text-sm font-bold text-white">
                     {post.author.name}
-                  </h3>
+                  </p>
                   <p className="text-xs text-purple-300/80 font-mono">
                     {post.author.role}
                   </p>
@@ -330,10 +333,10 @@ export default async function BlogPostDetailPage({ params }: Props) {
           {/* Related Articles Section */}
           {relatedPosts.length > 0 && (
             <div className="pt-12 border-t border-white/10 space-y-6">
-              <h3 className="text-xl font-bold font-display text-white flex items-center gap-2">
+              <h2 className="text-xl font-bold font-display text-white flex items-center gap-2">
                 <Sparkles size={18} className="text-purple-400" />
                 <span>Related Dispatches</span>
-              </h3>
+              </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {relatedPosts.map((rel) => (
@@ -342,9 +345,9 @@ export default async function BlogPostDetailPage({ params }: Props) {
                       <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 text-xs font-mono font-semibold">
                         {rel.category}
                       </span>
-                      <h4 className="text-base font-bold font-display text-white group-hover:text-purple-300 transition-colors line-clamp-2">
+                      <h3 className="text-base font-bold font-display text-white group-hover:text-purple-300 transition-colors line-clamp-2">
                         {rel.title}
-                      </h4>
+                      </h3>
                       <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed">
                         {rel.excerpt}
                       </p>

@@ -28,7 +28,6 @@ const plans: PricingPlan[] = [
     period: "month",
     features: [
       "5 courses per month",
-      "Community Discord access",
       "Progress tracking",
       "Mobile app included",
     ],
@@ -440,7 +439,7 @@ export default function JoinClubSection() {
             fontFamily: "var(--font-body), 'Fira Code', monospace",
           }}
         >
-          All plans include access to our mobile app, community Discord, and base course library.
+          All plans include access to our mobile app and base course library.
         </motion.p>
       </div>
 
