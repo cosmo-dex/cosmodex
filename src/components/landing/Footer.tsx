@@ -112,8 +112,6 @@ export default function Footer() {
             links={[
               { label: "Join the Crew", href: "/onboarding" },
               { label: "Blog & News", href: "/blog" },
-              { label: "Discord", href: "https://discord.gg", external: true },
-              { label: "Forum", href: "/events" },
               { label: "Support", href: "/support" },
             ]}
           />
@@ -154,23 +152,10 @@ export default function Footer() {
 
           {/* Social icons */}
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            {/* Discord */}
-            <SocialButton
-              label="Discord"
-              href="https://discord.gg"
-              hoverColor="rgba(255,45,120,0.12)"
-              hoverBorder="rgba(255,45,120,0.3)"
-              hoverText="#ff2d78"
-            >
-              <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M16.942 1.556a16.3 16.3 0 00-4.126-1.3 12.04 12.04 0 00-.529 1.1 15.175 15.175 0 00-4.573 0 11.585 11.585 0 00-.535-1.1 16.274 16.274 0 00-4.129 1.3A17.392 17.392 0 00.182 13.218a15.785 15.785 0 004.963 2.521c.41-.564.773-1.16 1.084-1.785a10.638 10.638 0 01-1.706-.83c.143-.106.283-.217.418-.33a11.664 11.664 0 0010.118 0c.137.113.277.224.418.33-.544.328-1.116.606-1.71.832a12.52 12.52 0 001.084 1.785 16.46 16.46 0 005.064-2.595 17.286 17.286 0 00-2.973-11.59z" />
-              </svg>
-            </SocialButton>
-
             {/* GitHub */}
             <SocialButton
               label="GitHub"
-              href="https://github.com"
+              href="https://github.com/cosmo-dex"
               hoverColor="rgba(155,48,255,0.12)"
               hoverBorder="rgba(155,48,255,0.3)"
               hoverText="#9b30ff"

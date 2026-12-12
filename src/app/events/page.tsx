@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/navbar/Navbar';
+import BreadcrumbSchema from '@/components/seo/BreadcrumbSchema';
+import { siteOrigin } from '@/lib/seo';
+import { useEventDisplayStatus } from '@/hooks/useEventDisplayStatus';
 import Footer from '@/components/landing/Footer';
 import { motion, AnimatePresence } from 'framer-motion';
 import RisingStars from '@/components/RisingStar';
@@ -18,6 +21,7 @@ interface EventCard {
   title: string;
   slug: string;
   tagline: string | null;
+  description?: string | null;
   event_type: string;
   banner_url: string | null;
   status: string;
@@ -159,8 +163,8 @@ function CosmoDropdown({
 
 function EventCardComponent({ event }: { event: EventCard }) {
   const typeMeta = TYPE_META[event.event_type] ?? TYPE_META.challenge;
-  const isLive = event.status === 'ongoing';
-  const isUpcoming = event.status === 'published';
+  const status = useEventDisplayStatus(event);
+  const summary = event.tagline?.trim() || event.description?.trim();
   const regCount = event._count?.event_registrations ?? event.total_registrations ?? 0;
 
   return (
@@ -192,10 +196,10 @@ function EventCardComponent({ event }: { event: EventCard }) {
             </div>
           )}
 
-          {isLive && (
+          {status === 'Ongoing' && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E873C3]/20 border border-[#E873C3]/50 text-[#E873C3] text-[10px] font-sans font-bold tracking-wider uppercase backdrop-blur-md">
               <span className="w-1.5 h-1.5 rounded-full bg-[#E873C3] animate-pulse" />
-              <span>LIVE NOW</span>
+              <span>ONGOING</span>
             </div>
           )}
         </div>
@@ -209,22 +213,23 @@ function EventCardComponent({ event }: { event: EventCard }) {
             </span>
 
             {/* Title Heading in font-sans */}
-            <h3 className="text-xl font-bold text-white mb-2 font-sans tracking-tight">
+            <h2 className="text-xl font-bold text-white mb-2 font-sans tracking-tight">
               {event.title}
-            </h3>
+            </h2>
 
-            {/* Short 2-sentence summary */}
-            <p className="text-sm text-[#94a3b8] font-sans leading-relaxed mb-6 line-clamp-2">
-              {event.tagline || 'Join top developers, build real projects, and compete for galactic rewards.'}
-            </p>
+            {summary && (
+              <p className="text-sm text-[#94a3b8] font-sans leading-relaxed mb-6 line-clamp-2">
+                {summary}
+              </p>
+            )}
           </div>
 
           {/* 3. Level Tag Pill style & Registration Count */}
           <div className="flex items-center justify-between mt-auto pt-3 border-t border-white/[0.06]">
             <div className="flex items-center gap-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#131d31] border border-[#22314e] text-[11px] font-sans font-bold tracking-wider text-[#94a3b8]">
-                <span className={`w-1.5 h-1.5 rounded-full ${isLive ? 'bg-[#E873C3] animate-pulse' : isUpcoming ? 'bg-[#38bdf8]' : 'bg-[#64748b]'}`} />
-                <span>{isLive ? 'LIVE' : isUpcoming ? 'UPCOMING' : 'ENDED'}</span>
+                <span className={`w-1.5 h-1.5 rounded-full ${status === 'Ongoing' ? 'bg-[#E873C3] animate-pulse' : status === 'Upcoming' ? 'bg-[#38bdf8]' : 'bg-[#64748b]'}`} />
+                <span className="uppercase">{status}</span>
               </div>
 
               <span className="inline-flex items-center gap-1 text-[11px] font-sans font-semibold text-white/60">
@@ -256,8 +261,8 @@ const TYPE_FILTERS: DropdownOption[] = [
 ];
 const STATUS_FILTERS: DropdownOption[] = [
   { key: '', label: 'All Status', icon: CalendarDays, iconColor: '#A9A8BE' },
-  { key: 'published', label: 'Upcoming', icon: Clock, iconColor: '#3DCB7F' },
-  { key: 'ongoing', label: 'Live Now', icon: Flame, iconColor: '#E873C3' },
+  { key: 'published', label: 'Published', icon: Clock, iconColor: '#3DCB7F' },
+  { key: 'ongoing', label: 'Marked ongoing', icon: Flame, iconColor: '#E873C3' },
   { key: 'ended', label: 'Ended', icon: CheckCircle2, iconColor: '#888888' },
 ];
 
@@ -352,6 +357,10 @@ export default function EventsPage() {
 
   return (
     <div className="relative min-h-screen bg-[#050508] text-white flex flex-col overflow-x-hidden font-sans">
+      <BreadcrumbSchema items={[
+        { name: "Home", url: siteOrigin + "/" },
+        { name: "Events", url: siteOrigin + "/events" },
+      ]} />
       <Navbar />
 
       {/* ── Deep Space Cosmic Background FX (Course, Blog & Battle Theme) ── */}
@@ -399,7 +408,7 @@ export default function EventsPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-[#94a3b8] font-sans leading-relaxed max-w-xl mx-auto">
-            Join hackathons, coding contests, and workshops on CosmoDex. Level up your skills, build real projects, and earn prizes.
+            Browse coding contests, hackathons, and workshops listed on CosmoDex. Filter by event type, status, or solo and team participation. Open an event to check its schedule, rules, and registration details.
           </p>
 
           {/* Metric Pills */}
@@ -410,7 +419,7 @@ export default function EventsPage() {
             </span>
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#131d31] border border-[#22314e] text-xs font-sans font-bold tracking-wider text-[#94a3b8]">
               <Trophy size={14} className="text-[#FFD700]" />
-              <span>Prizes & Rewards</span>
+              <span>Event Details</span>
             </span>
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#131d31] border border-[#22314e] text-xs font-sans font-bold tracking-wider text-[#94a3b8]">
               <Users size={14} className="text-[#4ECDC4]" />

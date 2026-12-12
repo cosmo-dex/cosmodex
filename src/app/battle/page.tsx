@@ -247,9 +247,9 @@ function BattlePageContent() {
                 {/* Outer decorative ring to match profile theme */}
                 <div className="absolute inset-0 ring-inset ring-2 ring-white/10 rounded-[24px] pointer-events-none" />
 
-                <h3 className="text-2xl font-bold tracking-wider text-white mb-3">
+                <h2 className="text-2xl font-bold tracking-wider text-white mb-3">
                   Sign In Required
-                </h3>
+                </h2>
                 <p className="text-white/70 text-sm mb-6">
                   Please sign in to join matchmaking and enter 1v1 arenas.
                 </p>
@@ -291,8 +291,12 @@ export default function BattlePage() {
   return (
     <Suspense
       fallback={
-        <div className="relative min-h-screen bg-[#050508] text-white flex items-center justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#D95FD1]" />
+        <div className="relative min-h-screen bg-[#050508] text-white pt-14">
+          <Navbar />
+          <BattleArenaHero />
+          <p className="px-4 pt-4 text-center text-sm text-white/60" role="status">
+            Loading Battle Arena. Sign-in is required to join matchmaking.
+          </p>
         </div>
       }
     >

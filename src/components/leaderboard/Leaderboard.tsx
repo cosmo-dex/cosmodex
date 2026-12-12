@@ -103,24 +103,8 @@ export default function Leaderboard() {
   const top3 = players.slice(0, 3);
   const rest = players.slice(3);
 
-  // Only block whole page on initial load when no data exists yet
-  if (loading && entries.length === 0) {
-    return (
-      <main className="starfield relative flex min-h-screen items-center justify-center overflow-hidden">
-        <Starfield />
-        <div className="relative text-text-secondary">Loading leaderboard...</div>
-      </main>
-    );
-  }
+  const showStatus = entries.length === 0 && (loading || error);
 
-  if (error && entries.length === 0) {
-    return (
-      <main className="starfield relative flex min-h-screen items-center justify-center overflow-hidden">
-        <Starfield />
-        <div className="relative text-danger">{error}</div>
-      </main>
-    );
-  }
   return (
     <main className="starfield relative flex flex-col min-h-screen overflow-hidden px-4 pb-16 pt-16 md:pt-20">
       <Starfield />
@@ -157,85 +141,93 @@ export default function Leaderboard() {
             : "The quadrant&apos;s elite battle gladiators, ranked by competitive ELO rating and combat victories."}
         </p>
 
-        <div className="relative mt-5 flex rounded-pill border border-border-subtle bg-bg-surface p-1">
-          {TIMEFRAMES.map((t) => {
-            const isActive = timeframe === t;
-            return (
-              <button
-                key={t}
-                onClick={() => setTimeframe(t)}
-                className={cn(
-                  "relative rounded-pill px-4 py-1.5 text-xs uppercase tracking-[0.14em] transition-colors",
-                  isActive
-                    ? "text-accent-bright font-medium"
-                    : "text-text-muted hover:text-text-secondary",
-                )}
-              >
-                {isActive && (
-                  <span className="absolute inset-0 rounded-pill bg-accent/20" />
-                )}
-                <span className="relative z-10">{t}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Scope selector (Global / Code Battle / MCQ Battle) */}
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
-          {SCOPES.map(({ id, label, icon: Icon }) => {
-            const isActive = scope === id;
-            return (
-              <button
-                key={id}
-                onClick={() => {
-                  setScope(id);
-                  setLoading(true);
-                }}
-                className={cn(
-                  "relative flex items-center gap-2 rounded-btn border px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-all",
-                  isActive
-                    ? "border-border-accent text-text-accent"
-                    : "border-border-subtle bg-bg-surface text-text-muted hover:border-border-medium hover:text-text-secondary",
-                )}
-              >
-                {isActive && (
-                  <span className="absolute inset-0 rounded-btn bg-accent/15" />
-                )}
-                <Icon className="relative z-10 size-3.5" strokeWidth={1.7} />
-                <span className="relative z-10">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Leaderboard Podium and Table */}
-        <div key={`${scope}-${timeframe}`} className="w-full transition-opacity duration-200 ease-out">
-          {players.length > 0 ? (
-            <>
-              <section className="mt-6 w-full md:mt-8" aria-label="Top three">
-                <Podium players={top3} />
-              </section>
-
-              <section className="mt-6 w-full" aria-label="Ranks four and below">
-                <RankTable players={rest} />
-              </section>
-            </>
-          ) : (
-            <div className="mt-12 text-center p-12 rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-md max-w-lg mx-auto">
-              <Trophy className="size-12 mx-auto text-yellow-500/50 mb-3" />
-              <h3 className="text-lg font-bold text-white mb-1">No Battle Rankings Yet</h3>
-              <p className="text-sm text-text-secondary mb-6">
-                Be the first gladiator to enter the arena and claim the #1 spot on the leaderboard!
-              </p>
-              <button
-                onClick={() => router.push('/battle')}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
-              >
-                Enter Battle Arena
-              </button>
+        {showStatus ? (
+          <p className={cn("mt-8", error ? "text-danger" : "text-text-secondary")} role="status">
+            {error || "Loading leaderboard..."}
+          </p>
+        ) : (
+          <>
+            <div className="relative mt-5 flex rounded-pill border border-border-subtle bg-bg-surface p-1">
+              {TIMEFRAMES.map((t) => {
+                const isActive = timeframe === t;
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setTimeframe(t)}
+                    className={cn(
+                      "relative rounded-pill px-4 py-1.5 text-xs uppercase tracking-[0.14em] transition-colors",
+                      isActive
+                        ? "text-accent-bright font-medium"
+                        : "text-text-muted hover:text-text-secondary",
+                    )}
+                  >
+                    {isActive && (
+                      <span className="absolute inset-0 rounded-pill bg-accent/20" />
+                    )}
+                    <span className="relative z-10">{t}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </div>
+
+            {/* Scope selector (Global / Code Battle / MCQ Battle) */}
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
+              {SCOPES.map(({ id, label, icon: Icon }) => {
+                const isActive = scope === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setScope(id);
+                      setLoading(true);
+                    }}
+                    className={cn(
+                      "relative flex items-center gap-2 rounded-btn border px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-all",
+                      isActive
+                        ? "border-border-accent text-text-accent"
+                        : "border-border-subtle bg-bg-surface text-text-muted hover:border-border-medium hover:text-text-secondary",
+                    )}
+                  >
+                    {isActive && (
+                      <span className="absolute inset-0 rounded-btn bg-accent/15" />
+                    )}
+                    <Icon className="relative z-10 size-3.5" strokeWidth={1.7} />
+                    <span className="relative z-10">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Leaderboard Podium and Table */}
+            <div key={`${scope}-${timeframe}`} className="w-full transition-opacity duration-200 ease-out">
+              {players.length > 0 ? (
+                <>
+                  <section className="mt-6 w-full md:mt-8" aria-label="Top three">
+                    <Podium players={top3} />
+                  </section>
+
+                  <section className="mt-6 w-full" aria-label="Ranks four and below">
+                    <RankTable players={rest} />
+                  </section>
+                </>
+              ) : (
+                <div className="mt-12 text-center p-12 rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-md max-w-lg mx-auto">
+                  <Trophy className="size-12 mx-auto text-yellow-500/50 mb-3" />
+                  <h2 className="text-lg font-bold text-white mb-1">No Battle Rankings Yet</h2>
+                  <p className="text-sm text-text-secondary mb-6">
+                    Be the first gladiator to enter the arena and claim the #1 spot on the leaderboard!
+                  </p>
+                  <button
+                    onClick={() => router.push('/battle')}
+                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    Enter Battle Arena
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </main>
   );

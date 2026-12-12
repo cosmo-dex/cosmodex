@@ -1,12 +1,11 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
 import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
-
 export const metadata: Metadata = {
-  title: "Support & Contact — Mission Control | CosmoDex",
+  title: "Support & Contact — Mission Control",
   description:
-    "Need assistance, found an anomaly, or want to partner with us? Transmit your signal to CosmoDex Mission Control and our crew will respond within 24-48 hours.",
+    "Contact CosmoDex for help with accounts, courses, coding battles, bug reports, or partnerships.",
   keywords: [
     "cosmodex support",
     "cosmodex help center",
@@ -17,13 +16,13 @@ export const metadata: Metadata = {
     "cosmodex platform assistance"
   ],
   alternates: {
-    canonical: `${appUrl}/support`,
+    canonical: `${siteOrigin}/support`,
   },
   openGraph: {
     title: "Support & Contact — Mission Control | CosmoDex",
     description:
       "Need assistance, found an anomaly, or want to partner with us? Transmit your signal to CosmoDex Mission Control.",
-    url: `${appUrl}/support`,
+    url: `${siteOrigin}/support`,
     siteName: "CosmoDex",
     type: "website",
   },
@@ -55,8 +54,8 @@ export default function SupportLayout({
     <>
       <BreadcrumbSchema
         items={[
-          { name: "Home", url: appUrl },
-          { name: "Support", url: `${appUrl}/support` },
+          { name: "Home", url: siteOrigin },
+          { name: "Support", url: `${siteOrigin}/support` },
         ]}
       />
       {children}

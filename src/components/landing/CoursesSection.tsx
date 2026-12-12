@@ -15,7 +15,7 @@ const courses = [
     color: "#ff2d78",
     rgb: "255,45,120",
     category: "Popular",
-    href: "/learn#python",
+    href: "/learn/python",
     icon: (
       <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <path d="M16 4C9.373 4 10 7 10 7v3h6v1H7S4 10.627 4 17s3.373 7 3.373 7H9v-3.5S8.9 17 12 17h8c2.761 0 3-2.239 3-5V9c0-2.761-2.239-5-5-5h-2zm-1.5 2.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" fill="currentColor" opacity="0.9"/>
@@ -74,60 +74,6 @@ const courses = [
         <path d="M12 22s-2 1.2-2 2.2c0 1.5 4 2.3 7 2.3s6-.7 6-2.2c0-1-.8-1.8-2-2.3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
         <path d="M11 18.5s-1.5.9-1.5 1.8c0 1.2 3 1.8 6.5 1.8s5.5-.6 5.5-1.8c0-.8-.8-1.5-1.5-1.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
         <path d="M16 4c0 0 6 3 2 7-3 3 2 5.5 2 5.5s-7-2-3-6c3-3-1-6.5-1-6.5z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    ),
-  },
-  {
-    id: "placeholder-1",
-    title: "Coming Soon",
-    description: "More courses launching soon. Stay tuned for the next expedition.",
-    level: "—",
-    lessons: 0,
-    xp: 0,
-    color: "#ff6ba8",
-    rgb: "255,107,168",
-    category: "Popular",
-    placeholder: true,
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <circle cx="16" cy="16" r="12" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3"/>
-        <path d="M16 10v6l4 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-      </svg>
-    ),
-  },
-  {
-    id: "placeholder-2",
-    title: "Coming Soon",
-    description: "More courses launching soon. Stay tuned for the next expedition.",
-    level: "—",
-    lessons: 0,
-    xp: 0,
-    color: "#9b30ff",
-    rgb: "155,48,255",
-    category: "AI",
-    placeholder: true,
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <circle cx="16" cy="16" r="12" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3"/>
-        <path d="M16 10v6l4 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-      </svg>
-    ),
-  },
-  {
-    id: "placeholder-3",
-    title: "Coming Soon",
-    description: "More courses launching soon. Stay tuned for the next expedition.",
-    level: "—",
-    lessons: 0,
-    xp: 0,
-    color: "#ff2d78",
-    rgb: "255,45,120",
-    category: "Games",
-    placeholder: true,
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <circle cx="16" cy="16" r="12" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3"/>
-        <path d="M16 10v6l4 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
       </svg>
     ),
   },
@@ -224,7 +170,7 @@ export default function CoursesSection() {
               fontFamily: "var(--font-body), 'Fira Code', monospace",
             }}
           >
-            Pick a language, start learning, and earn ✦ as you go.
+            Start with Python or HTML5 and earn ✦ as you learn.
           </p>
         </motion.div>
 

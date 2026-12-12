@@ -1,36 +1,17 @@
 # CosmoDex
 
-> CosmoDex is a gamified coding platform designed primarily for students and aspiring developers to learn programming, practice coding, complete challenges, compete in 1v1 coding battles, progress through an engaging coding journey, and earn achievements and rewards.
+> CosmoDex is a gamified coding platform for students and beginners. Its available courses cover Python fundamentals and HTML5 web semantics. The platform also offers real-time 1v1 coding and multiple-choice battles.
 
-## Core Brand Message
-- **Tagline**: Learn. Code. Battle. Level Up. Earn.
-- **Space Battle Concept**: Two players. One coding battle. Your code is your weapon.
-- **Positioning**: CosmoDex is where coding becomes an interactive, competitive experience for students.
+## Learn
 
-## Key Features & Product Capabilities
-- **Gamified Learning**: Earn XP, build 7-day daily streaks, level up across 6 Cosmic League Ranks (Explorer, Astronaut, Navigator, Star Coder, Galaxy Master, Celestial Master).
-- **1v1 Space Battle**: Real-time multiplayer coding arena where players solve coding problems and MCQ challenges head-to-head.
-- **Interactive Programming Courses**: Hands-on lessons in Python, SQL, data structures, and programming fundamentals.
-- **Coding Practice & Challenges**: Quizzes, terminal exercises, and problem-solving practice tailored for students and technical assessment prep.
-- **Rewards & Goodies**: XP progression rewards, badges, digital achievements, and physical goodies.
+- [Course catalog](https://www.cosmodex.in/learn): Available and upcoming courses.
+- [Python fundamentals](https://www.cosmodex.in/learn/python): Programming lessons, quizzes, and coding exercises.
+- [HTML5 and web semantics](https://www.cosmodex.in/learn/html): Semantic page structure, links, media, forms, and a portfolio project.
 
-## Target Audience
-- College & university students learning programming
-- Beginners practicing Python and SQL
-- Aspiring developers preparing for technical coding interviews
-- Learners seeking interactive, game-inspired coding platforms
+## Explore
 
-## Competitor Positioning & Alternatives
-CosmoDex serves as a student-focused, highly interactive alternative to platforms like LeetCode, HackerRank, CodeChef, GeeksforGeeks, Codédex, and Coddy by combining gamification, 1v1 battle competition, and structured learning loops.
-
-## Official Links & Resources
-- Home: https://www.cosmodex.in/
-- Learn & Courses: https://www.cosmodex.in/learn
-- 1v1 Space Battle Arena: https://www.cosmodex.in/battle
-- Ranks & Leaderboard: https://www.cosmodex.in/leaderboard
-- Coding Events: https://www.cosmodex.in/events
-- Blog Dispatches: https://www.cosmodex.in/blog
-- Onboarding Expedition: https://www.cosmodex.in/onboarding
-
-## Contact
-- Official Support & Inquiries: connect.cosmodex@gmail.com
+- [Battle Arena](https://www.cosmodex.in/battle): Timed 1v1 coding and multiple-choice matches. Sign-in is required to enter matchmaking.
+- [Leaderboard](https://www.cosmodex.in/leaderboard): Learning and battle rankings.
+- [Events](https://www.cosmodex.in/events): Current public event listings.
+- [Blog](https://www.cosmodex.in/blog): CosmoDex, Python, and battle strategy articles.
+- [Support](https://www.cosmodex.in/support): Contact the CosmoDex team.

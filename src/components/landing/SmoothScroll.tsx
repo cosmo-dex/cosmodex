@@ -33,13 +33,14 @@ export default function SmoothScroll() {
       lenis.scrollTo(0, { immediate: true });
     }
 
+    let frame = requestAnimationFrame(raf);
     function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      frame = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
 
     return () => {
+      cancelAnimationFrame(frame);
       lenis.destroy();
       window.__lenis = undefined;
     };

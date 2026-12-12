@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "@/components/navbar/Navbar";
 import Footer from "@/components/landing/Footer";
 import RisingStars from "@/component/RisingStar";
-import { BlogPostItem, getValidImageUrl } from "@/lib/blogs";
+import { type BlogPostItem, formatPublicationDate, getValidImageUrl } from "@/lib/blogs";
 import { getAvatarUrl } from "@/lib/avatar";
 import {
   Search,
@@ -100,7 +100,7 @@ export default function BlogPageClient({ initialPosts }: BlogPageClientProps) {
             Cosmo<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6]">Blog</span>
           </h1>
           <p className="text-sm sm:text-base text-[#94a3b8] font-sans leading-relaxed max-w-xl mx-auto">
-            Deep dives into real-time system design, database performance, learning mechanics, and platform updates.
+            Read the original CosmoDex dispatches on Python fundamentals, coding battle strategy, and the platform’s launch.
           </p>
         </div>
 
@@ -138,7 +138,7 @@ export default function BlogPageClient({ initialPosts }: BlogPageClientProps) {
                       <Clock size={13} className="text-[#38bdf8]" />
                       <span>{featuredPost.readTime}</span>
                       <span>•</span>
-                      <span>{featuredPost.publishedAt}</span>
+                      <time dateTime={featuredPost.publishedAt}>{formatPublicationDate(featuredPost.publishedAt)}</time>
                     </div>
 
                     <h2 className="text-2xl font-bold font-sans text-white group-hover:text-[#38bdf8] transition-colors leading-tight">
@@ -185,7 +185,7 @@ export default function BlogPageClient({ initialPosts }: BlogPageClientProps) {
         {/* Article Grid Section */}
         <section className="space-y-6 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#1b263b] pb-4 gap-4">
-            <h3 className="text-lg font-bold font-sans text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold font-sans text-white flex items-center gap-2">
               <BookOpen size={18} className="text-[#38bdf8]" />
               <span>
                 {searchQuery
@@ -194,7 +194,7 @@ export default function BlogPageClient({ initialPosts }: BlogPageClientProps) {
                     ? `${selectedCategory} Articles (${filteredPosts.length})`
                     : "All Articles"}
               </span>
-            </h3>
+            </h2>
 
             {/* Search Box */}
             <div className="relative w-full sm:w-72">
@@ -243,7 +243,7 @@ export default function BlogPageClient({ initialPosts }: BlogPageClientProps) {
           {gridPosts.length === 0 ? (
             <div className="text-center py-16 bg-[#090e1a] rounded-[8px] border border-[#1b263b] space-y-3">
               <Compass size={40} className="mx-auto text-[#64748b]" />
-              <h4 className="text-base font-bold text-white font-sans">No Articles Found</h4>
+              <h3 className="text-base font-bold text-white font-sans">No Articles Found</h3>
               <p className="text-xs text-[#94a3b8] max-w-xs mx-auto font-sans">
                 Try searching for different keywords or select another category filter.
               </p>
@@ -286,12 +286,12 @@ export default function BlogPageClient({ initialPosts }: BlogPageClientProps) {
                               <Clock size={12} className="text-[#38bdf8]" />
                               <span>{post.readTime}</span>
                               <span>•</span>
-                              <span>{post.publishedAt}</span>
+                              <time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time>
                             </div>
 
-                            <h4 className="text-base font-bold text-white font-sans mb-2 group-hover:text-[#38bdf8] transition-colors leading-snug line-clamp-2">
+                            <h3 className="text-base font-bold text-white font-sans mb-2 group-hover:text-[#38bdf8] transition-colors leading-snug line-clamp-2">
                               {post.title}
-                            </h4>
+                            </h3>
 
                             <p className="text-xs text-[#94a3b8] font-sans leading-relaxed line-clamp-3 mb-4">
                               {post.excerpt}

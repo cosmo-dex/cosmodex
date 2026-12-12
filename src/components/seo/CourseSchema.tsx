@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/seo";
 import React from "react";
 
 interface CourseSchemaProps {
@@ -5,7 +6,6 @@ interface CourseSchemaProps {
   description: string;
   providerName?: string;
   url: string;
-  courseCode?: string;
 }
 
 export default function CourseSchema({
@@ -13,30 +13,21 @@ export default function CourseSchema({
   description,
   providerName = "CosmoDex",
   url,
-  courseCode,
 }: CourseSchemaProps) {
   const schema = {
     "@context": "https://schema.org",
     "@type": "Course",
     name,
     description,
-    courseCode,
     provider: {
       "@type": "Organization",
       name: providerName,
-      sameAs: "https://www.cosmodex.in",
+      url: siteOrigin,
     },
     url,
-    offers: {
-      "@type": "Offer",
-      category: "Free",
-      price: "0",
-      priceCurrency: "USD",
-    },
     hasCourseInstance: {
       "@type": "CourseInstance",
       courseMode: "Online",
-      courseWorkload: "PT15H",
     },
   };
 

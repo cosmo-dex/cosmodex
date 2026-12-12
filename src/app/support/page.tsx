@@ -141,12 +141,12 @@ export default function SupportPage() {
                 Transmission Received
               </span>
 
-              <h3
+              <h2
                 className="text-2xl sm:text-3xl font-bold text-white mb-3"
                 style={{ fontFamily: "var(--font-display), sans-serif" }}
               >
                 Signal Logged Successfully
-              </h3>
+              </h2>
 
               <div className="px-3.5 py-1.5 rounded-md bg-white/[0.05] border border-white/10 font-mono text-xs text-white/70 mb-4">
                 Reference ID: <span className="text-[#E873C3] font-semibold">{transmissionId}</span>
@@ -342,12 +342,12 @@ export default function SupportPage() {
                 <Mail className="size-5" />
               </div>
               <div>
-                <h3
+                <h2
                   className="text-base font-bold text-white"
                   style={{ fontFamily: "var(--font-display), sans-serif" }}
                 >
                   Direct Dispatch Email
-                </h3>
+                </h2>
                 <p className="text-xs text-white/50 font-mono">
                   Prefer direct communication? Reach our team directly at
                 </p>

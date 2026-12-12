@@ -377,15 +377,15 @@ export default function EventBattlePage() {
         ) : isUpcoming ? (
           <div className="py-16 text-center bg-white/[0.02] border border-white/10 rounded-2xl p-8 flex flex-col items-center gap-4">
             <Clock size={36} className="text-emerald-400" />
-            <h3 className="text-lg font-bold text-white">Battle Arena Scheduled</h3>
+            <h3 className="text-lg font-bold text-white">Battle Arena Matchmaking</h3>
             <p className="text-sm text-white/60 max-w-md">
-              The event has not started yet. Matchmaking opens automatically as soon as the event goes LIVE.
+              Matchmaking is closed. Check the event page for schedule and participation details.
             </p>
             <Link
               href={`/events/${rawEventId}`}
               className="px-6 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 border border-white/20 transition-all text-white"
             >
-              View Schedule on Event Page
+              View Event Details
             </Link>
           </div>
         ) : isEnded ? (
@@ -503,7 +503,7 @@ export default function EventBattlePage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Trophy size={18} className="text-[#FFD700]" />
-                  <h3 className="font-bold text-sm text-white">Live Event Standings</h3>
+                  <h3 className="font-bold text-sm text-white">Event Standings</h3>
                 </div>
                 <Link
                   href={`/events/${rawEventId}?tab=leaderboard`}

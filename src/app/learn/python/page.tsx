@@ -47,6 +47,7 @@ function getCourseStorageKey(course: string): string {
 
 function formatCourseTitle(slug: string): string {
   if (!slug) return "Python";
+  if (slug === "html") return "HTML5";
   return slug
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -388,6 +389,13 @@ export default function PythonCoursePage() {
           <h1 className="text-4xl sm:text-8xl md:text-9xl font-black font-display tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6] mb-5 uppercase break-words max-w-full">
             {courseDisplayName}
           </h1>
+          {courseCode === "html" && (
+            <p className="mb-5 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
+              Learn how to structure a web page with semantic headings, navigation and landmarks.
+              Practice adding links, images, forms, lists and tables, then apply what you learn
+              to an accessible portfolio page.
+            </p>
+          )}
 
           <p className="text-base sm:text-lg text-white/85 font-mono leading-relaxed max-w-2xl mx-auto">
             Chart a course through the{" "}
@@ -409,9 +417,9 @@ export default function PythonCoursePage() {
               <Sparkles size={28} />
             </div>
             <div className="space-y-2">
-              <h3 className="text-2xl font-bold font-mono text-white uppercase tracking-wider">
+              <h2 className="text-2xl font-bold font-mono text-white uppercase tracking-wider">
                 {courseDisplayName} Galaxy Launching Soon
-              </h3>
+              </h2>
               <p className="text-xs sm:text-sm font-sans text-white/60 leading-relaxed">
                 This curriculum is currently in development. Explore our live <strong className="text-cyan-300">Python</strong> and <strong className="text-amber-300">HTML</strong> masterclasses now!
               </p>
@@ -428,9 +436,9 @@ export default function PythonCoursePage() {
             <div className="w-14 h-14 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto text-cyan-300">
               <Sparkles size={24} />
             </div>
-            <h3 className="text-xl font-bold font-mono text-white uppercase tracking-wider">
+            <h2 className="text-xl font-bold font-mono text-white uppercase tracking-wider">
               No Published Stations
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm font-mono text-white/60 leading-relaxed">
               Curriculum stations created in the CosmoDex Admin portal will appear here immediately once published.
             </p>

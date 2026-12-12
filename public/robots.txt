@@ -1,69 +1,12 @@
-# Robots.txt for CosmoDex (https://www.cosmodex.in)
+# Public pages are available to search and AI crawlers, including OAI-SearchBot.
 User-agent: *
-Allow: /
-Allow: /blog
-Allow: /learn
-Allow: /battle
-Allow: /leaderboard
-Allow: /events
-Allow: /support
-Allow: /llms.txt
-Allow: /llms-full.txt
+Disallow: /api$
 Disallow: /api/
-Disallow: /dashboard/
-Disallow: /profile/
+Disallow: /dashboard
+Disallow: /profile
 Disallow: /onboarding/
-Disallow: /victory/
-Disallow: /battle/room/
-Disallow: /battle/coding/
-
-# AI Search Engine Crawlers & LLM Agents (Allowed)
-User-agent: GPTBot
-Allow: /
-Disallow: /api/
-Disallow: /dashboard/
-Disallow: /profile/
-Disallow: /onboarding/
-Disallow: /victory/
-
-User-agent: ChatGPT-User
-Allow: /
-Disallow: /api/
-Disallow: /dashboard/
-Disallow: /profile/
-Disallow: /onboarding/
-Disallow: /victory/
-
-User-agent: ClaudeBot
-Allow: /
-Disallow: /api/
-Disallow: /dashboard/
-Disallow: /profile/
-Disallow: /onboarding/
-Disallow: /victory/
-
-User-agent: PerplexityBot
-Allow: /
-Disallow: /api/
-Disallow: /dashboard/
-Disallow: /profile/
-Disallow: /onboarding/
-Disallow: /victory/
-
-User-agent: Google-Extended
-Allow: /
-Disallow: /api/
-Disallow: /dashboard/
-Disallow: /profile/
-Disallow: /onboarding/
-Disallow: /victory/
-
-User-agent: CCBot
-Allow: /
-Disallow: /api/
-Disallow: /dashboard/
-Disallow: /profile/
-Disallow: /onboarding/
-Disallow: /victory/
+Disallow: /victory
+Disallow: /battle/room
+Disallow: /battle/coding
 
 Sitemap: https://www.cosmodex.in/sitemap.xml

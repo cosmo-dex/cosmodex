@@ -103,7 +103,6 @@ const TICKER_MESSAGES = [
   "🔥 stardev_x submitted solution in 1.2s",
   "✦ cyber_sam entered the arena",
   "⚡ nova_coder unlocked speed bonus (+100 ✦)",
-  "🚀 142 coders competing live right now",
 ];
 
 export default function BattleArenaSection() {
@@ -134,45 +133,9 @@ export default function BattleArenaSection() {
   // Live ticker state
   const [tickerIndex, setTickerIndex] = useState(0);
 
-  // Active event info from API
-  const [liveEventTitle, setLiveEventTitle] = useState<string | null>(null);
-
-  // 1. Fetch real ongoing event & top 3 leaderboard players
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [eventRes, lbRes] = await Promise.allSettled([
-          fetch("/api/events?status=ongoing"),
-          fetch("/api/battle/leaderboard?mode=code"),
-        ]);
-
-        if (eventRes.status === "fulfilled" && eventRes.value.ok) {
-          const data = await eventRes.value.json();
-          if (data.events && data.events.length > 0) {
-            setLiveEventTitle(data.events[0].title);
-          }
-        }
-
-        if (lbRes.status === "fulfilled" && lbRes.value.ok) {
-          const lbData = await lbRes.value.json();
-          if (Array.isArray(lbData) && lbData.length >= 3) {
-            const colors = ["#ff2d78", "#9b30ff", "#c084fc"];
-            setLeaderboard([
-              { rank: "01", name: lbData[0].username, xp: lbData[0].elo || 850, color: colors[0] },
-              { rank: "02", name: lbData[1].username, xp: lbData[1].elo || 720, color: colors[1] },
-              { rank: "03", name: lbData[2].username, xp: lbData[2].elo || 650, color: colors[2] },
-            ]);
-          }
-        }
-      } catch {
-        // Silently fallback to sample data
-      }
-    }
-    fetchData();
-  }, []);
-
   // 2. Real-time Ticking Countdown Timer
   useEffect(() => {
+    if (!isInView) return;
     const timer = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) return 300; // Reset to 5 mins when countdown reaches zero
@@ -181,7 +144,7 @@ export default function BattleArenaSection() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [isInView]);
 
   // Format seconds to mm:ss
   const formatTime = (secs: number) => {
@@ -192,6 +155,7 @@ export default function BattleArenaSection() {
 
   // 3. Live Typing Simulation Loop
   useEffect(() => {
+    if (!isInView) return;
     const codeLines = currentChallenge.solvedCode;
     if (currentLineIdx >= codeLines.length) {
       // Finished typing code -> Run simulated test suite
@@ -242,10 +206,11 @@ export default function BattleArenaSection() {
     }, typingSpeed);
 
     return () => clearTimeout(timeout);
-  }, [currentLineIdx, currentCharIdx, currentChallenge, isTestPassing]);
+  }, [currentLineIdx, currentCharIdx, currentChallenge, isTestPassing, isInView]);
 
   // 4. Live Leaderboard & Ticker Animation
   useEffect(() => {
+    if (!isInView) return;
     const tickerTimer = setInterval(() => {
       setTickerIndex((prev) => (prev + 1) % TICKER_MESSAGES.length);
 
@@ -261,7 +226,7 @@ export default function BattleArenaSection() {
     }, 4500);
 
     return () => clearInterval(tickerTimer);
-  }, []);
+  }, [isInView]);
 
   return (
     <section
@@ -307,7 +272,7 @@ export default function BattleArenaSection() {
               <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                 <path d="M6 1l1.5 3h3l-2.5 2 1 3L6 7.5 3 9l1-3L1.5 4h3L6 1z" fill="currentColor" />
               </svg>
-              Speed Quiz Live • Code Arena Season 2 Soon
+              1v1 Coding & Speed Quiz
             </div>
             <h2
               style={{
@@ -400,7 +365,7 @@ export default function BattleArenaSection() {
                   transition: "all 0.25s ease",
                 }}
               >
-                <span>Enter Live Battle</span>
+                <span>Explore Battle Arena</span>
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
                   <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -452,7 +417,7 @@ export default function BattleArenaSection() {
                       letterSpacing: "0.04em",
                     }}
                   >
-                    {liveEventTitle ? liveEventTitle.toUpperCase() : `CHALLENGE ${currentChallenge.num} — ACTIVE`}
+                    {`DEMO CHALLENGE ${currentChallenge.num}`}
                   </span>
                 </div>
 
@@ -540,7 +505,7 @@ export default function BattleArenaSection() {
                 >
                   {typedLines.length === 0 ? (
                     <div style={{ color: "rgba(240,230,255,0.3)" }}>
-                      # Initializing live code editor...
+                      # Initializing demo code editor...
                     </div>
                   ) : (
                     typedLines.map((line, lIdx) => {

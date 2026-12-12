@@ -172,8 +172,8 @@ export default function HeroSection() {
         }}
       >
         <motion.div
-          initial={{ opacity: 0, y: 48 }}
-          animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 48 }}
+          initial={{ y: 48 }}
+          animate={{ y: 0 }}
           transition={{ duration: 1.1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
           style={{
             textAlign: "center",
@@ -243,8 +243,8 @@ export default function HeroSection() {
           {/* ── Headline ── */}
           <motion.h1
             ref={headlineRef}
-            initial={{ opacity: 0, y: 32 }}
-            animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 32 }}
+            initial={{ y: 32 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.9, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
             style={{
               fontSize: "clamp(42px, 6.5vw, 80px)",
@@ -268,8 +268,8 @@ export default function HeroSection() {
           {/* ── Description ── */}
           <motion.p
             ref={descRef}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 20 }}
+            initial={{ y: 20 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.9, delay: 0.70, ease: [0.16, 1, 0.3, 1] }}
             style={{
               fontSize: "clamp(16px, 2vw, 20px)",
@@ -282,7 +282,7 @@ export default function HeroSection() {
               fontFamily: "var(--font-body), 'Fira Code', monospace",
             }}
           >
-            Learn Python online, practice coding challenges, and compete in
+            Learn Python and HTML, practice coding challenges, and compete in
             real-time coding battles —{" "}
             <span style={{ color: "rgba(240,230,255,0.8)" }}>
               one expedition at a time.
@@ -292,8 +292,8 @@ export default function HeroSection() {
           {/* ── CTAs ── */}
           <motion.div
             ref={ctaRef}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: mounted ? 1 : 0, y: mounted ? 0 : 20 }}
+            initial={{ y: 20 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.9, delay: 0.85, ease: [0.16, 1, 0.3, 1] }}
             style={{
               display: "flex",

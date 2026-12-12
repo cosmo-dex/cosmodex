@@ -1,12 +1,11 @@
+import { siteOrigin } from "@/lib/seo";
 import type { Metadata } from "next";
 import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.cosmodex.in";
-
 export const metadata: Metadata = {
-  title: "Learn Coding Online",
+  title: "Cosmic Dispatches Blog",
   description:
-    "Explore coding guides, Python learning resources, and practical programming tutorials to help you learn coding online and improve your skills.",
+    "Read CosmoDex dispatches on Python fundamentals, coding battle strategy, and the platform’s launch.",
   keywords: [
     "coding tutorials",
     "learn Python online",
@@ -18,13 +17,13 @@ export const metadata: Metadata = {
     "coding for beginners"
   ],
   alternates: {
-    canonical: `${appUrl}/blog`,
+    canonical: `${siteOrigin}/blog`,
   },
   openGraph: {
     title: "Cosmic Dispatches — CosmoDex Engineering & Learning Blog",
     description:
-      "Insights, tutorials, and dispatches on gamified coding, real-time 1v1 battle arenas, and Python mastery.",
-    url: `${appUrl}/blog`,
+      "Read CosmoDex dispatches on Python fundamentals, coding battle strategy, and the platform’s launch.",
+    url: `${siteOrigin}/blog`,
     siteName: "CosmoDex",
     type: "website",
   },
@@ -32,7 +31,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Cosmic Dispatches — CosmoDex Engineering & Learning Blog",
     description:
-      "Insights, tutorials, and dispatches on gamified coding, real-time 1v1 battle arenas, and Python mastery.",
+      "Read CosmoDex dispatches on Python fundamentals, coding battle strategy, and the platform’s launch.",
   },
   robots: {
     index: true,
@@ -56,8 +55,8 @@ export default function BlogLayout({
     <>
       <BreadcrumbSchema
         items={[
-          { name: "Home", url: appUrl },
-          { name: "Blog", url: `${appUrl}/blog` },
+          { name: "Home", url: siteOrigin },
+          { name: "Blog", url: `${siteOrigin}/blog` },
         ]}
       />
       {children}

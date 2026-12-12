@@ -10,6 +10,44 @@ import ScrollAnimation from "@/components/landing/ScrollAnimation";
 import ClickParticles from "@/components/landing/ClickParticles";
 import FAQSection from "@/components/faq/FAQSection";
 import WebsiteTour from "@/components/onboarding/WebsiteTour";
+import { publicPageMetadata, siteOrigin } from "@/lib/seo";
+
+const description = "Learn Python and HTML with interactive lessons, practice coding challenges, and compete in real-time 1v1 coding battles on CosmoDex.";
+
+export const metadata = publicPageMetadata("/", "Learn Python, HTML & 1v1 Coding Battles | CosmoDex", description);
+
+const organizationId = `${siteOrigin}/#organization`;
+const homeSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": organizationId,
+      name: "CosmoDex",
+      url: `${siteOrigin}/`,
+      logo: `${siteOrigin}/images/logo.webp`,
+      email: "connect.cosmodex@gmail.com",
+      sameAs: ["https://github.com/cosmo-dex"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteOrigin}/#website`,
+      name: "CosmoDex",
+      url: `${siteOrigin}/`,
+      publisher: { "@id": organizationId },
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${siteOrigin}/#application`,
+      name: "CosmoDex",
+      url: `${siteOrigin}/`,
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web browser",
+      description,
+      publisher: { "@id": organizationId },
+    },
+  ],
+};
 
 export default function Home() {
   return (
@@ -20,6 +58,10 @@ export default function Home() {
         overflowX: "hidden",
       }}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema).replace(/</g, "\\u003c") }}
+      />
       <ScrollAnimation />
 
       <Navbar />
