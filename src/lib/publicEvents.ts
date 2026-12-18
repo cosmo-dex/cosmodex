@@ -1,6 +1,8 @@
+import { isBattleMode, type BattleMode } from '@/lib/battleEvent';
+
 export interface SanitizedBattleArenaConfig {
   enabled: boolean;
-  allowed_modes: ('code' | 'mcq')[];
+  allowed_modes: BattleMode[];
 }
 
 export function sanitizeBattleArenaConfig(raw: unknown): SanitizedBattleArenaConfig | undefined {
@@ -10,12 +12,12 @@ export function sanitizeBattleArenaConfig(raw: unknown): SanitizedBattleArenaCon
   if (!Array.isArray(ba.allowed_modes) || ba.allowed_modes.length === 0) return undefined;
 
   for (const mode of ba.allowed_modes) {
-    if (mode !== 'code' && mode !== 'mcq') {
+    if (!isBattleMode(mode)) {
       return undefined; // Reject malformed arrays entirely; do not silently sanitize
     }
   }
 
-  const uniqueModes = Array.from(new Set(ba.allowed_modes)) as ('code' | 'mcq')[];
+  const uniqueModes = Array.from(new Set(ba.allowed_modes)) as BattleMode[];
   return {
     enabled: true,
     allowed_modes: uniqueModes,

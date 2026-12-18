@@ -12,14 +12,16 @@ interface LeaderboardEntry {
   draws: number;
 }
 
+const IS_DEBUG_BATTLE_LIVE = process.env.NEXT_PUBLIC_DEBUG_BATTLE_ENABLED === 'true';
+
 export default function Leaderboard() {
-  const [mode, setMode] = useState<'code' | 'mcq'>('code');
+  const [mode, setMode] = useState<'code' | 'mcq' | 'debug'>('code');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTrigger, setReloadTrigger] = useState(0);
 
-  const handleModeChange = (newMode: 'code' | 'mcq') => {
+  const handleModeChange = (newMode: 'code' | 'mcq' | 'debug') => {
     if (newMode !== mode) {
       setMode(newMode);
       setLoading(true);
@@ -98,6 +100,22 @@ export default function Leaderboard() {
           >
             MCQ Battle
           </button>
+          {IS_DEBUG_BATTLE_LIVE && (
+            <button
+              onClick={() => handleModeChange('debug')}
+              style={{
+                padding: '6px 16px',
+                borderRadius: '6px',
+                border: '1px solid #333',
+                background: mode === 'debug' ? '#d97706' : '#111',
+                color: '#fff',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              Debug Battle
+            </button>
+          )}
         </div>
       </div>
 

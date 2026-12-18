@@ -11,10 +11,11 @@ import {
   Zap, Star, Hammer, BookOpen, CheckCircle, AlertCircle,
   UserCheck, ArrowLeft, ExternalLink,
   Flame, Award, ShieldCheck, Copy, Check, Send, Sparkles,
-  UsersRound, Globe, Medal, CheckCircle2, Lock, Eye, EyeOff, ShieldAlert, KeyRound, Code2, Swords, ArrowRight
+  UsersRound, Globe, Medal, CheckCircle2, Lock, Eye, EyeOff, ShieldAlert, KeyRound, Code2, Swords, ArrowRight, Bug
 } from 'lucide-react';
 import CosmoDexRegistrationModal, { CosmoDexRegistrationDetails, CosmoDexRegistrationFieldsConfig } from '@/components/events/CosmoDexRegistrationModal';
 import { SanitizedBattleArenaConfig } from '@/lib/publicEvents';
+import { isBattleMode } from '@/lib/battleEvent';
 import RisingStars from '@/components/RisingStar';
 import Footer from '@/components/landing/Footer';
 import { useEventBattleContext } from '@/providers/EventBattleContext';
@@ -173,6 +174,7 @@ interface BattleLeaderboardItem {
   winRate: number;
   coding: BattleParticipantStats;
   mcq: BattleParticipantStats;
+  debug?: BattleParticipantStats;
   members?: Array<{
     userId: string;
     username: string;
@@ -612,7 +614,7 @@ export default function EventDetailPage() {
       battleArenaConfig?.enabled === true &&
       Array.isArray(battleArenaConfig?.allowed_modes) &&
       battleArenaConfig.allowed_modes.length > 0 &&
-      battleArenaConfig.allowed_modes.every(m => m === 'code' || m === 'mcq')
+      battleArenaConfig.allowed_modes.every((m) => isBattleMode(m))
     )
   );
   const allowedBattleModes = isBattleArenaEnabled
@@ -899,7 +901,7 @@ export default function EventDetailPage() {
                         key={mode}
                         className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FF416C]/15 text-[#FF758C] border border-[#FF416C]/30"
                       >
-                        {mode === 'code' ? 'Coding (1v1)' : 'MCQ (1v1)'}
+                        {mode === 'code' ? 'Coding (1v1)' : mode === 'debug' ? 'Debug (1v1)' : 'MCQ (1v1)'}
                       </span>
                     ))}
                   </div>
@@ -992,7 +994,7 @@ export default function EventDetailPage() {
             <div className="flex items-center gap-3">
               <div className="w-2.5 h-2.5 rounded-full bg-[#FF416C] animate-ping" />
               <span className="text-sm font-bold text-white">
-                Queued for {eventBattle.queuedMode === 'mcq' ? 'MCQ (1v1)' : 'Coding (1v1)'} Matchmaking...
+                Queued for {eventBattle.queuedMode === 'mcq' ? 'MCQ (1v1)' : eventBattle.queuedMode === 'debug' ? 'Debug (1v1)' : 'Coding (1v1)'} Matchmaking...
               </span>
             </div>
             <Link
@@ -1501,7 +1503,7 @@ export default function EventDetailPage() {
                     </Link>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className={`grid grid-cols-1 ${allowedBattleModes.includes('debug') ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
                     {allowedBattleModes.includes('code') && (
                       <div className="p-5 rounded-xl bg-white/[0.02] border border-white/[0.08]">
                         <div className="flex items-center gap-2.5 mb-2 text-[#FF758C] font-bold text-sm">
@@ -1521,6 +1523,17 @@ export default function EventDetailPage() {
                         </div>
                         <p className="text-xs text-white/60">
                           Multi-round technical questions with time-based score bonuses and streaks.
+                        </p>
+                      </div>
+                    )}
+                    {allowedBattleModes.includes('debug') && (
+                      <div className="p-5 rounded-xl bg-white/[0.02] border border-white/[0.08]">
+                        <div className="flex items-center gap-2.5 mb-2 text-amber-400 font-bold text-sm">
+                          <Bug size={18} />
+                          <span>Debug Battle (1v1)</span>
+                        </div>
+                        <p className="text-xs text-white/60">
+                          Diagnose seeded bugs and pass hidden tests under a 5-life limit.
                         </p>
                       </div>
                     )}
@@ -1747,6 +1760,11 @@ export default function EventDetailPage() {
                                       <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">
                                         MCQ: {entry.mcq?.wins ?? 0}W/{entry.mcq?.draws ?? 0}D/{entry.mcq?.losses ?? 0}L
                                       </span>
+                                      {(allowedBattleModes.includes('debug') || entry.debug) && (
+                                        <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                                          Debug: {entry.debug?.wins ?? 0}W/{entry.debug?.draws ?? 0}D/{entry.debug?.losses ?? 0}L
+                                        </span>
+                                      )}
                                     </div>
                                     {isTeam && entry.members && entry.members.length > 0 && (
                                       <span className="text-[10px] text-white/40 flex items-center gap-1 hover:text-white/70 transition-colors">

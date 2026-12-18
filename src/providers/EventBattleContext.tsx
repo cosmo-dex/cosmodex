@@ -7,7 +7,7 @@ import {
   BattleUserSession,
 } from '@/hooks/useEventBattleManager';
 import { ArenaSocket } from '@/lib/arenaWsClient';
-import { parseEventId } from '@/lib/battleEvent';
+import { parseEventId, type BattleMode } from '@/lib/battleEvent';
 import { BattleLeaderboardData } from '@/components/events/EventBattleArenaSection';
 
 export interface EventBattleContextValue {
@@ -16,17 +16,17 @@ export interface EventBattleContextValue {
   eventTitle?: string;
   eventStatus?: string;
   isBattleArenaEnabled: boolean;
-  allowedModes: ('code' | 'mcq')[];
+  allowedModes: BattleMode[];
   socket: ArenaSocket | null;
   user: BattleUserSession | null;
   authLoading: boolean;
   matchInfo: MatchInfo | null;
   queueRefreshKey: number;
   isQueued: boolean;
-  queuedMode: 'code' | 'mcq' | null;
+  queuedMode: BattleMode | null;
   queueJoinedAt: number | null;
   ensureConnected: () => void;
-  joinQueue: (mode: 'code' | 'mcq') => void;
+  joinQueue: (mode: BattleMode) => void;
   leaveQueue: () => void;
   handleMatchFound: (info: MatchInfo) => void;
   handleMatchCompleted: (payload?: { roomId?: string }) => void;
@@ -44,7 +44,7 @@ export interface EventBattleProviderProps {
   eventTitle?: string;
   eventStatus?: string;
   isBattleArenaEnabled?: boolean;
-  allowedModes?: ('code' | 'mcq')[];
+  allowedModes?: BattleMode[];
   children: React.ReactNode;
 }
 

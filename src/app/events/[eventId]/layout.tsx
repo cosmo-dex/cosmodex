@@ -3,6 +3,7 @@ import EventSchema from "@/components/seo/EventSchema";
 import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
 import prisma from "@/lib/prisma";
 import { EventBattleProvider } from "@/providers/EventBattleContext";
+import type { BattleMode } from "@/lib/battleEvent";
 
 interface Props {
   children: React.ReactNode;
@@ -129,15 +130,15 @@ export default async function EventDetailLayout({ children, params }: Props) {
   const event = await getEventData(eventId);
 
   const subConfig = (event?.submission_config || {}) as Record<string, unknown>;
-  const battleConfig = subConfig.battle_arena as { enabled?: boolean; allowed_modes?: ('code' | 'mcq')[] } | undefined;
+  const battleConfig = subConfig.battle_arena as { enabled?: boolean; allowed_modes?: BattleMode[] } | undefined;
   const isBattleArenaEnabled = Boolean(
     battleConfig?.enabled &&
     Array.isArray(battleConfig?.allowed_modes) &&
     battleConfig.allowed_modes.length > 0
   );
-  const allowedModes = isBattleArenaEnabled
+  const allowedModes: BattleMode[] = isBattleArenaEnabled
     ? battleConfig!.allowed_modes!
-    : (['code', 'mcq'] as ('code' | 'mcq')[]);
+    : ['code', 'mcq'];
 
   return (
     <>

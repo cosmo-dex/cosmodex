@@ -1,13 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  env: {
-    NEXT_PUBLIC_BATTLE_ARENA_URL: 'https://battle-arena-golang-316713590727.us-central1.run.app',
-  },
   output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
+  allowedDevOrigins: ['localhost', '127.0.0.1'],
   experimental: {
     optimizePackageImports: [
       'lucide-react',

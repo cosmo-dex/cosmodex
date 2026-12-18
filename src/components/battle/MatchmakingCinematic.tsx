@@ -67,7 +67,7 @@ export default function MatchmakingCinematic({
     if (phase !== 'MATCH_FOUND' || isReady || cancelledByOpponent) return;
     const timer = setTimeout(() => {
       onCancel();
-    }, 15000);
+    }, 25000);
     return () => clearTimeout(timer);
   }, [phase, isReady, cancelledByOpponent, onCancel]);
 

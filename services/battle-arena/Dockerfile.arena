@@ -1,0 +1,19 @@
+FROM golang:1.24-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/battle-arena ./cmd/arena
+
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates wget \
+  && addgroup -g 1000 cdx \
+  && adduser -D -u 1000 -G cdx arena \
+  && mkdir -p /var/run/cdx \
+  && chown 1000:1000 /var/run/cdx
+
+USER arena
+COPY --from=builder /out/battle-arena /usr/local/bin/battle-arena
+
+EXPOSE 3001
+ENTRYPOINT ["/usr/local/bin/battle-arena"]

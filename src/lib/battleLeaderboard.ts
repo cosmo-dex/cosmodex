@@ -21,6 +21,7 @@ export interface IndividualLeaderboardEntry {
   winRate: number;
   coding: ParticipantModeStats;
   mcq: ParticipantModeStats;
+  debug: ParticipantModeStats;
 }
 
 export interface TeamMemberEntry {
@@ -45,6 +46,7 @@ export interface TeamLeaderboardEntry {
   winRate: number;
   coding: ParticipantModeStats;
   mcq: ParticipantModeStats;
+  debug: ParticipantModeStats;
   members: TeamMemberEntry[];
 }
 
@@ -131,7 +133,7 @@ export async function getEventBattleLeaderboard(
 
   const isTeamEvent = event.participation_type === 'team';
 
-  const [registrations, codingMatches, mcqMatches] = await Promise.all([
+  const [registrations, arenaMatches, mcqMatches] = await Promise.all([
     prisma.event_registrations.findMany({
       where: { event_id: event.id, status: 'registered' },
       select: {
@@ -143,7 +145,7 @@ export async function getEventBattleLeaderboard(
     }),
     prisma.battle_matches.findMany({
       where: { event_id: event.id, status: 'COMPLETED' },
-      select: { id: true, player1_id: true, player2_id: true, winner_id: true },
+      select: { id: true, mode: true, player1_id: true, player2_id: true, winner_id: true },
     }),
     prisma.battle_mcq_matches.findMany({
       where: { event_id: event.id, status: 'COMPLETED' },
@@ -151,32 +153,36 @@ export async function getEventBattleLeaderboard(
     }),
   ]);
 
+  const codingMatches = arenaMatches.filter((m) => m.mode !== 'debug');
+  const debugMatches = arenaMatches.filter((m) => m.mode === 'debug');
+
   if (isTeamEvent) {
-    return aggregateTeamLeaderboard(event.id, registrations, codingMatches, mcqMatches);
+    return aggregateTeamLeaderboard(event.id, registrations, codingMatches, mcqMatches, debugMatches);
   } else {
-    return aggregateIndividualLeaderboard(event.id, registrations, codingMatches, mcqMatches);
+    return aggregateIndividualLeaderboard(event.id, registrations, codingMatches, mcqMatches, debugMatches);
   }
 }
 
-interface MatchRecord {
+export interface EventMatchRecord {
   id: string;
   player1_id: string;
   player2_id: string;
   winner_id: string | null;
 }
 
-interface RegistrationRecord {
+export interface EventRegistrationRecord {
   user_id: string;
   team_name: string | null;
   team_code: string | null;
   users: { username: string; avatar_url: string | null };
 }
 
-function aggregateIndividualLeaderboard(
+export function aggregateIndividualLeaderboard(
   eventId: string,
-  registrations: RegistrationRecord[],
-  codingMatches: MatchRecord[],
-  mcqMatches: MatchRecord[]
+  registrations: EventRegistrationRecord[],
+  codingMatches: EventMatchRecord[],
+  mcqMatches: EventMatchRecord[],
+  debugMatches: EventMatchRecord[] = []
 ): BattleLeaderboardResponse {
   interface Accumulator {
     userId: string;
@@ -187,6 +193,7 @@ function aggregateIndividualLeaderboard(
     losses: number;
     coding: ParticipantModeStats;
     mcq: ParticipantModeStats;
+    debug: ParticipantModeStats;
   }
 
   const participants = new Map<string, Accumulator>();
@@ -201,10 +208,11 @@ function aggregateIndividualLeaderboard(
       losses: 0,
       coding: { wins: 0, draws: 0, losses: 0 },
       mcq: { wins: 0, draws: 0, losses: 0 },
+      debug: { wins: 0, draws: 0, losses: 0 },
     });
   }
 
-  const processMatch = (match: MatchRecord, mode: 'coding' | 'mcq') => {
+  const processMatch = (match: EventMatchRecord, mode: 'coding' | 'mcq' | 'debug') => {
     const p1 = participants.get(match.player1_id);
     const p2 = participants.get(match.player2_id);
 
@@ -244,6 +252,12 @@ function aggregateIndividualLeaderboard(
     processMatch(match, 'mcq');
   }
 
+  for (const match of debugMatches) {
+    if (processedIds.has(`debug:${match.id}`)) continue;
+    processedIds.add(`debug:${match.id}`);
+    processMatch(match, 'debug');
+  }
+
   const entries: IndividualLeaderboardEntry[] = Array.from(participants.values()).map((p) => {
     const completedMatches = p.wins + p.draws + p.losses;
     const winRate = completedMatches > 0 ? Number(((p.wins / completedMatches) * 100).toFixed(2)) : 0;
@@ -259,6 +273,7 @@ function aggregateIndividualLeaderboard(
       winRate,
       coding: p.coding,
       mcq: p.mcq,
+      debug: p.debug,
     };
   });
 
@@ -272,11 +287,12 @@ function aggregateIndividualLeaderboard(
   };
 }
 
-function aggregateTeamLeaderboard(
+export function aggregateTeamLeaderboard(
   eventId: string,
-  registrations: RegistrationRecord[],
-  codingMatches: MatchRecord[],
-  mcqMatches: MatchRecord[]
+  registrations: EventRegistrationRecord[],
+  codingMatches: EventMatchRecord[],
+  mcqMatches: EventMatchRecord[],
+  debugMatches: EventMatchRecord[] = []
 ): BattleLeaderboardResponse {
   interface MemberAccumulator {
     userId: string;
@@ -287,6 +303,7 @@ function aggregateTeamLeaderboard(
     losses: number;
     coding: ParticipantModeStats;
     mcq: ParticipantModeStats;
+    debug: ParticipantModeStats;
   }
 
   interface TeamAccumulator {
@@ -298,6 +315,7 @@ function aggregateTeamLeaderboard(
     losses: number;
     coding: ParticipantModeStats;
     mcq: ParticipantModeStats;
+    debug: ParticipantModeStats;
   }
 
   const userTeamMap = new Map<string, string>();
@@ -318,6 +336,7 @@ function aggregateTeamLeaderboard(
         losses: 0,
         coding: { wins: 0, draws: 0, losses: 0 },
         mcq: { wins: 0, draws: 0, losses: 0 },
+        debug: { wins: 0, draws: 0, losses: 0 },
       });
     }
 
@@ -332,11 +351,12 @@ function aggregateTeamLeaderboard(
         losses: 0,
         coding: { wins: 0, draws: 0, losses: 0 },
         mcq: { wins: 0, draws: 0, losses: 0 },
+        debug: { wins: 0, draws: 0, losses: 0 },
       });
     }
   }
 
-  const processMatch = (match: MatchRecord, mode: 'coding' | 'mcq') => {
+  const processMatch = (match: EventMatchRecord, mode: 'coding' | 'mcq' | 'debug') => {
     const team1Code = userTeamMap.get(match.player1_id);
     const team2Code = userTeamMap.get(match.player2_id);
 
@@ -407,6 +427,12 @@ function aggregateTeamLeaderboard(
     processMatch(match, 'mcq');
   }
 
+  for (const match of debugMatches) {
+    if (processedIds.has(`debug:${match.id}`)) continue;
+    processedIds.add(`debug:${match.id}`);
+    processMatch(match, 'debug');
+  }
+
   const entries: TeamLeaderboardEntry[] = Array.from(teams.values()).map((t) => {
     const completedMatches = t.wins + t.draws + t.losses;
     const winRate = completedMatches > 0 ? Number(((t.wins / completedMatches) * 100).toFixed(2)) : 0;
@@ -433,6 +459,7 @@ function aggregateTeamLeaderboard(
       winRate,
       coding: t.coding,
       mcq: t.mcq,
+      debug: t.debug,
       members: membersList,
     };
   });

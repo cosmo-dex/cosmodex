@@ -3,14 +3,24 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { ArenaSocket } from "@/lib/arenaWsClient";
-import { Swords, Flame, Terminal, ListChecks, Trophy, Zap, Clock, Timer, Award, CheckCircle2, XCircle, Sparkles } from "lucide-react";
+import { Swords, Flame, Terminal, ListChecks, Trophy, Zap, Clock, Timer, Award, CheckCircle2, XCircle, Sparkles, Bug, AlertTriangle } from "lucide-react";
 
 import MatchmakingCinematic from "@/components/battle/MatchmakingCinematic";
 import { getAvatarUrl } from "@/lib/avatar";
+import type { BattleMode } from "@/lib/battleEvent";
 
-type Mode = "code" | "mcq";
+type Mode = BattleMode;
+type DebugLanguageOption = "any" | "python" | "javascript" | "java" | "cpp";
 type QueueState = "idle" | "queuing" | "matched";
 type CinematicPhase = "SEARCHING" | "MATCH_FOUND";
+
+const DEBUG_LANGUAGES: Array<{ id: DebugLanguageOption; label: string; short: string }> = [
+  { id: "any", label: "Any Language", short: "Any" },
+  { id: "python", label: "Python 3", short: "Python" },
+  { id: "javascript", label: "JavaScript", short: "JavaScript" },
+  { id: "java", label: "Java", short: "Java" },
+  { id: "cpp", label: "C++17", short: "C++" },
+];
 
 interface MatchInfo {
   roomId: string;
@@ -19,6 +29,7 @@ interface MatchInfo {
   opponentElo: number;
   opponentAvatar?: string | null;
   mode: Mode;
+  language?: string | null;
   eventId?: string | null;
 }
 
@@ -45,6 +56,7 @@ interface UserStats {
   experienceLevel: string;
   elo: number;
   mcqElo: number;
+  debugElo?: number;
   wins: number;
   losses: number;
   draws: number;
@@ -70,6 +82,7 @@ interface UserStats {
   }>;
   codeStats?: ModeStats;
   mcqStats?: ModeStats;
+  debugStats?: ModeStats;
 }
 
 interface LeaderboardEntry {
@@ -87,8 +100,9 @@ interface Props {
   username: string;
   onMatchFound: (info: MatchInfo) => void;
   eventId?: string | null;
-  allowedModes?: ('code' | 'mcq')[];
+  allowedModes?: BattleMode[];
   isEventContext?: boolean;
+  initialMode?: Mode | null;
 }
 
 function getRankLabel(experienceLevel: string | null | undefined): string {
@@ -99,7 +113,8 @@ function getRankLabel(experienceLevel: string | null | undefined): string {
 
 const IS_BATTLE_LEADERBOARD_LIVE = true;
 const IS_CODE_BATTLE_LIVE = true;
-const DEFAULT_ALLOWED_MODES: Mode[] = ['code', 'mcq'];
+const IS_DEBUG_BATTLE_LIVE = process.env.NEXT_PUBLIC_DEBUG_BATTLE_ENABLED === "true";
+const DEFAULT_ALLOWED_MODES: Mode[] = ["code", "mcq", "debug"];
 
 export default function MatchmakingPanel({
   socket,
@@ -109,11 +124,13 @@ export default function MatchmakingPanel({
   eventId,
   allowedModes = DEFAULT_ALLOWED_MODES,
   isEventContext = false,
+  initialMode = null,
 }: Props) {
-  const [userSelectedMode, setUserSelectedMode] = useState<Mode | null>(null);
+  const [userSelectedMode, setUserSelectedMode] = useState<Mode | null>(initialMode ?? null);
+  const [debugLanguage, setDebugLanguage] = useState<DebugLanguageOption>("any");
   const mode: Mode = (userSelectedMode && allowedModes.includes(userSelectedMode))
     ? userSelectedMode
-    : (allowedModes.includes('mcq') ? 'mcq' : (allowedModes[0] || 'code'));
+    : (allowedModes.includes("mcq") ? "mcq" : (allowedModes[0] || "code"));
   const setMode = setUserSelectedMode;
   const [queueState, setQueueState] = useState<QueueState>("idle");
   const [phase, setPhase] = useState<CinematicPhase>("SEARCHING");
@@ -124,12 +141,19 @@ export default function MatchmakingPanel({
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [queueCounts, setQueueCounts] = useState<{ code: number; mcq: number; total: number }>({ code: 0, mcq: 0, total: 0 });
+  const [queueCounts, setQueueCounts] = useState<{
+    code: number;
+    mcq: number;
+    debug: number;
+    total: number;
+    debugByLanguage?: Record<string, number>;
+  }>({ code: 0, mcq: 0, debug: 0, total: 0 });
   const [cancelledByOpponent, setCancelledByOpponent] = useState(false);
 
   const onMatchFoundRef = useRef(onMatchFound);
   const hasTransitionedRef = useRef(false);
   const matchPayloadRef = useRef<MatchInfo | null>(null);
+  const pendingReadyRoomIdRef = useRef<string | null>(null);
   const cancelTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -142,7 +166,7 @@ export default function MatchmakingPanel({
 
   const fetchStats = useCallback(() => {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-    fetch("/api/user/stats")
+    fetch("/api/user/stats", { cache: "no-store" })
       .then((res) => {
         if (!res.ok) return null;
         return res.json();
@@ -171,7 +195,7 @@ export default function MatchmakingPanel({
   useEffect(() => {
     const fetchLeaderboard = () => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-      fetch(`/api/battle/leaderboard?mode=${mode}`)
+      fetch(`/api/battle/leaderboard?mode=${mode}${initialMode ? "&fresh=1" : ""}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : []))
         .then((data) => setLeaderboard(data))
         .catch(() => setLeaderboard([]));
@@ -188,7 +212,7 @@ export default function MatchmakingPanel({
       clearInterval(interval);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [mode]);
+  }, [mode, initialMode]);
 
   useEffect(() => {
     if (!socket?.connected) return;
@@ -220,6 +244,7 @@ export default function MatchmakingPanel({
 
     const handleMatchFound = (payload: MatchInfo) => {
       setCancelledByOpponent(false);
+      pendingReadyRoomIdRef.current = null;
       setMatchPayload(payload);
       matchPayloadRef.current = payload;
       setIsReady(false);
@@ -232,6 +257,25 @@ export default function MatchmakingPanel({
       setPhase("MATCH_FOUND");
       setQueueState("matched");
       socket.emit("join_room", { roomId: payload.roomId });
+    };
+
+    const handleConnect = () => {
+      const payload = matchPayloadRef.current;
+      if (!payload || hasTransitionedRef.current) return;
+      socket.emit("join_room", { roomId: payload.roomId });
+      if (pendingReadyRoomIdRef.current === payload.roomId) {
+        if (socket.emit("match_ready", { roomId: payload.roomId })) {
+          setError(null);
+          setIsReady(true);
+        }
+      }
+    };
+
+    const handleRoomStateUpdate = (state?: { roomId?: string }) => {
+      const payload = matchPayloadRef.current;
+      if (payload && !hasTransitionedRef.current && state?.roomId === payload.roomId) {
+        handleMatchStart();
+      }
     };
 
     const handlePlayerReadyUpdate = (data: { readyUserIds?: string[]; allReady?: boolean }) => {
@@ -257,6 +301,7 @@ export default function MatchmakingPanel({
       if (data?.cancelledBy && data.cancelledBy === userId) {
         return;
       }
+      pendingReadyRoomIdRef.current = null;
       setCancelledByOpponent(true);
       setIsReady(false);
       setOpponentReady(false);
@@ -274,13 +319,26 @@ export default function MatchmakingPanel({
       }, 2500);
     };
 
-    const handleQueueStatus = (status: { status?: string; codeQueueLength?: number; mcqQueueLength?: number; totalInQueue?: number }) => {
+    const handleQueueStatus = (status: {
+      status?: string;
+      codeQueueLength?: number;
+      mcqQueueLength?: number;
+      debugQueueLength?: number;
+      debugByLanguage?: Record<string, number>;
+      totalInQueue?: number;
+    }) => {
       if (status.status === "queuing") setQueueState("queuing");
-      if (typeof status.codeQueueLength === "number" || typeof status.mcqQueueLength === "number") {
+      if (
+        typeof status.codeQueueLength === "number" ||
+        typeof status.mcqQueueLength === "number" ||
+        typeof status.debugQueueLength === "number"
+      ) {
         setQueueCounts({
           code: status.codeQueueLength ?? 0,
           mcq: status.mcqQueueLength ?? 0,
+          debug: status.debugQueueLength ?? 0,
           total: status.totalInQueue ?? 0,
+          debugByLanguage: status.debugByLanguage,
         });
       }
     };
@@ -289,7 +347,7 @@ export default function MatchmakingPanel({
       if (data?.mode && typeof data?.size === "number") {
         setQueueCounts((prev) => ({
           ...prev,
-          [data.mode === "mcq" ? "mcq" : "code"]: data.size ?? 1,
+          [data.mode === "mcq" ? "mcq" : data.mode === "debug" ? "debug" : "code"]: data.size ?? 1,
         }));
       }
     };
@@ -299,6 +357,7 @@ export default function MatchmakingPanel({
         clearTimeout(cancelTimeoutRef.current);
         cancelTimeoutRef.current = null;
       }
+      pendingReadyRoomIdRef.current = null;
       setQueueState("idle");
       setPhase("SEARCHING");
       setOpponent(null);
@@ -313,6 +372,7 @@ export default function MatchmakingPanel({
         clearTimeout(cancelTimeoutRef.current);
         cancelTimeoutRef.current = null;
       }
+      pendingReadyRoomIdRef.current = null;
       setError(err.message);
       setQueueState("idle");
       setPhase("SEARCHING");
@@ -320,9 +380,11 @@ export default function MatchmakingPanel({
       setOpponentReady(false);
     };
 
+    socket.on("connect", handleConnect);
     socket.on("match_found", handleMatchFound);
     socket.on("player_ready_update", handlePlayerReadyUpdate);
     socket.on("match_start", handleMatchStart);
+    socket.on("room_state_update", handleRoomStateUpdate);
     socket.on("match_cancelled", handleMatchCancelled);
     socket.on("queue_status", handleQueueStatus);
     socket.on("queue_joined", handleQueueJoined);
@@ -334,9 +396,11 @@ export default function MatchmakingPanel({
         clearTimeout(cancelTimeoutRef.current);
         cancelTimeoutRef.current = null;
       }
+      socket.off("connect", handleConnect);
       socket.off("match_found", handleMatchFound);
       socket.off("player_ready_update", handlePlayerReadyUpdate);
       socket.off("match_start", handleMatchStart);
+      socket.off("room_state_update", handleRoomStateUpdate);
       socket.off("match_cancelled", handleMatchCancelled);
       socket.off("queue_status", handleQueueStatus);
       socket.off("queue_joined", handleQueueJoined);
@@ -368,6 +432,7 @@ export default function MatchmakingPanel({
     }
     setError(null);
     hasTransitionedRef.current = false;
+    pendingReadyRoomIdRef.current = null;
     setIsReady(false);
     setOpponentReady(false);
     setOpponent(null);
@@ -379,6 +444,7 @@ export default function MatchmakingPanel({
     // Security: never send spoofable client userId; backend derives identity strictly from socket.data.userId
     socket.emit("join_queue", {
       mode,
+      ...(mode === "debug" ? { language: debugLanguage } : {}),
       ...(eventId ? { eventId } : {}),
     });
   };
@@ -397,6 +463,7 @@ export default function MatchmakingPanel({
     setOpponent(null);
     setMatchPayload(null);
     matchPayloadRef.current = null;
+    pendingReadyRoomIdRef.current = null;
     setIsReady(false);
     setOpponentReady(false);
     setCancelledByOpponent(false);
@@ -410,18 +477,28 @@ export default function MatchmakingPanel({
   };
 
   const handleEnterBattle = () => {
-    if (matchPayload) {
+    if (!matchPayload) return;
+    pendingReadyRoomIdRef.current = matchPayload.roomId;
+    // Security: roomId only; backend derives userId strictly from socket.data.userId
+    const sent = socket?.emit("match_ready", { roomId: matchPayload.roomId });
+    if (sent) {
       setIsReady(true);
-      // Security: roomId only; backend derives userId strictly from socket.data.userId
-      socket?.emit("match_ready", { roomId: matchPayload.roomId });
     }
   };
 
   const isCode = mode === "code";
+  const isDebug = mode === "debug";
   const isMcqAllowed = allowedModes.includes("mcq");
   const isCodeAllowed = allowedModes.includes("code");
-  const activeModeStats = isCode ? stats?.codeStats : stats?.mcqStats;
-  const currentElo = activeModeStats?.elo ?? (isCode ? (stats?.elo ?? 1000) : (stats?.mcqElo ?? 1000));
+  const isDebugAllowed = allowedModes.includes("debug");
+  const activeModeStats = isDebug
+    ? stats?.debugStats
+    : isCode
+      ? stats?.codeStats
+      : stats?.mcqStats;
+  const currentElo =
+    activeModeStats?.elo ??
+    (isDebug ? (stats?.debugElo ?? 1000) : isCode ? (stats?.elo ?? 1000) : (stats?.mcqElo ?? 1000));
 
   const totalBattles = activeModeStats
     ? (activeModeStats.wins + activeModeStats.losses + activeModeStats.draws)
@@ -664,46 +741,46 @@ export default function MatchmakingPanel({
               <span className="text-[11px] sm:text-xs text-white/60 font-medium">Select battle mode & jump into 1v1 arena</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4 relative z-10 flex-1 items-stretch">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5 relative z-10 flex-1 items-stretch">
               <button
                 id="battle-mode-mcq"
                 onClick={() => {
                   if (isMcqAllowed) setMode("mcq");
                 }}
                 disabled={queueState === "queuing" || !isMcqAllowed}
-                className={`relative flex flex-col items-start justify-between p-4 rounded-2xl border text-left transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group overflow-hidden ${!isCode && isMcqAllowed
+                className={`relative flex flex-col items-start justify-between p-4 rounded-2xl border text-left transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group overflow-hidden ${mode === "mcq" && isMcqAllowed
                   ? "bg-gradient-to-br from-[#E873C3]/25 via-[#C453D6]/20 to-[#8D37D6]/30 border-[#E873C3]/50 shadow-[0_0_18px_rgba(232,115,195,0.3)]"
                   : "border-white/15 bg-white/5 hover:border-white/30 hover:bg-white/10"
                   }`}
               >
-                <div className="w-full flex items-center justify-between">
-                  <div className={`p-2.5 rounded-xl border transition-all ${!isCode && isMcqAllowed
+                <div className="w-full flex items-center justify-between gap-2">
+                  <div className={`p-2 rounded-xl border transition-all ${mode === "mcq" && isMcqAllowed
                     ? "bg-[#E873C3]/20 border-[#E873C3]/40 text-white"
                     : "bg-white/10 border-white/10 text-white/70 group-hover:text-white"
                     }`}>
-                    <ListChecks size={24} />
+                    <ListChecks size={20} />
                   </div>
 
-                  <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-all ${!isMcqAllowed
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-all ${!isMcqAllowed
                     ? "bg-white/5 text-white/40 border-white/10"
-                    : !isCode
+                    : mode === "mcq"
                     ? "bg-[#E873C3]/30 text-white border-[#E873C3]/50 shadow-[0_0_8px_rgba(232,115,195,0.5)]"
                     : "bg-white/10 text-white/60 border-white/15"
                     }`}>
-                    {!isMcqAllowed ? "NOT ALLOWED" : !isCode ? "Quiz Arena" : "Quiz"}
+                    {!isMcqAllowed ? "OFF" : mode === "mcq" ? "Quiz Arena" : "Quiz"}
                   </span>
                 </div>
 
                 <div className="mt-3 w-full relative z-10">
-                  <p className={`text-base sm:text-lg font-display font-bold tracking-wide ${!isCode && isMcqAllowed ? "text-white" : "text-white/90 group-hover:text-white"}`}>
+                  <p className={`text-sm sm:text-base font-display font-bold tracking-wide ${mode === "mcq" && isMcqAllowed ? "text-white" : "text-white/90 group-hover:text-white"}`}>
                     MCQ Battle
                   </p>
-                  <p className={`text-[11px] sm:text-xs mt-0.5 font-medium leading-snug ${!isCode && isMcqAllowed ? "text-white/80" : "text-white/60 group-hover:text-white/80"}`}>
-                    Rapid 5-round multiple-choice quiz arena
+                  <p className={`text-[11px] mt-0.5 font-medium leading-snug ${mode === "mcq" && isMcqAllowed ? "text-white/80" : "text-white/60 group-hover:text-white/80"}`}>
+                    Rapid 5-round CS concept duel
                   </p>
                   <div className="flex items-center gap-1.5 mt-2 text-[10px] font-mono text-cyan-300">
                     <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                    <span>{!isMcqAllowed ? "Mode disabled in this event" : (queueCounts.mcq > 0 ? `${queueCounts.mcq} in queue` : 'Queue open')}</span>
+                    <span>{!isMcqAllowed ? "Disabled" : (queueCounts.mcq > 0 ? `${queueCounts.mcq} in queue` : 'Queue open')}</span>
                   </div>
                 </div>
               </button>
@@ -725,9 +802,9 @@ export default function MatchmakingPanel({
                     : "border-white/15 bg-white/5 hover:border-white/30 hover:bg-white/10"
                   }`}
               >
-                <div className="w-full flex items-center justify-between">
+                <div className="w-full flex items-center justify-between gap-2">
                   <div
-                    className={`p-2.5 rounded-xl border transition-all ${!isCodeAllowed
+                    className={`p-2 rounded-xl border transition-all ${!isCodeAllowed
                       ? "bg-white/5 border-white/10 text-white/40"
                       : !IS_CODE_BATTLE_LIVE
                       ? "bg-white/10 border-white/10 text-white/70 group-hover:text-white"
@@ -736,11 +813,11 @@ export default function MatchmakingPanel({
                         : "bg-white/10 border-white/10 text-white/70 group-hover:text-white"
                       }`}
                   >
-                    <Terminal size={24} />
+                    <Terminal size={20} />
                   </div>
 
                   <span
-                    className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border transition-all ${!isCodeAllowed
+                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border transition-all ${!isCodeAllowed
                       ? "bg-white/5 text-white/40 border-white/10"
                       : !IS_CODE_BATTLE_LIVE
                       ? "bg-amber-500/15 text-amber-300 border-amber-500/30 shadow-[0_0_8px_rgba(245,158,11,0.2)]"
@@ -749,30 +826,123 @@ export default function MatchmakingPanel({
                         : "bg-white/10 text-white/60 border-white/15"
                       }`}
                   >
-                    {!isCodeAllowed ? "NOT ALLOWED" : !IS_CODE_BATTLE_LIVE ? "LIVE SOON" : isCode ? "1v1 Duel" : "1v1"}
+                    {!isCodeAllowed ? "OFF" : !IS_CODE_BATTLE_LIVE ? "SOON" : isCode ? "1v1 Duel" : "1v1"}
                   </span>
                 </div>
 
                 <div className="mt-3 w-full relative z-10">
                   <p
-                    className={`text-base sm:text-lg font-display font-bold tracking-wide ${isCode && isCodeAllowed && IS_CODE_BATTLE_LIVE ? "text-white" : "text-white/90 group-hover:text-white"
+                    className={`text-sm sm:text-base font-display font-bold tracking-wide ${isCode && isCodeAllowed && IS_CODE_BATTLE_LIVE ? "text-white" : "text-white/90 group-hover:text-white"
                       }`}
                   >
                     Code Battle
                   </p>
                   <p
-                    className={`text-[11px] sm:text-xs mt-0.5 font-medium leading-snug ${isCode && isCodeAllowed && IS_CODE_BATTLE_LIVE ? "text-white/80" : "text-white/60 group-hover:text-white/80"
+                    className={`text-[11px] mt-0.5 font-medium leading-snug ${isCode && isCodeAllowed && IS_CODE_BATTLE_LIVE ? "text-white/80" : "text-white/60 group-hover:text-white/80"
                       }`}
                   >
-                    1v1 Speed algorithmic coding duel
+                    Algorithmic speed coding duel
                   </p>
                   <div className="flex items-center gap-1.5 mt-2 text-[10px] font-mono text-amber-300">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                    <span>{!isCodeAllowed ? "Mode disabled in this event" : !IS_CODE_BATTLE_LIVE ? "Live Soon • Season 2 Launch" : (queueCounts.code > 0 ? `${queueCounts.code} in queue` : 'Queue open')}</span>
+                    <span>{!isCodeAllowed ? "Disabled" : !IS_CODE_BATTLE_LIVE ? "Live Soon" : (queueCounts.code > 0 ? `${queueCounts.code} in queue` : 'Queue open')}</span>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                id="battle-mode-debug"
+                onClick={() => {
+                  if (isDebugAllowed) setMode("debug");
+                }}
+                disabled={queueState === "queuing" || !isDebugAllowed}
+                className={`relative flex flex-col items-start justify-between p-4 rounded-2xl border text-left transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group overflow-hidden ${!isDebugAllowed
+                  ? "border-white/10 bg-white/5 opacity-50 cursor-not-allowed"
+                  : !IS_DEBUG_BATTLE_LIVE
+                  ? "border-white/15 bg-white/5 hover:border-amber-400/40"
+                  : isDebug
+                    ? "bg-gradient-to-br from-[#E873C3]/25 via-[#C453D6]/20 to-[#8D37D6]/30 border-[#E873C3]/50 shadow-[0_0_18px_rgba(232,115,195,0.3)]"
+                    : "border-white/15 bg-white/5 hover:border-white/30 hover:bg-white/10"
+                  }`}
+              >
+                <div className="w-full flex items-center justify-between gap-2">
+                  <div
+                    className={`p-2 rounded-xl border transition-all ${!isDebugAllowed
+                      ? "bg-white/5 border-white/10 text-white/40"
+                      : !IS_DEBUG_BATTLE_LIVE
+                      ? "bg-white/10 border-white/10 text-white/70 group-hover:text-white"
+                      : isDebug
+                        ? "bg-[#E873C3]/20 border-[#E873C3]/40 text-white"
+                        : "bg-white/10 border-white/10 text-white/70 group-hover:text-white"
+                      }`}
+                  >
+                    <Bug size={20} />
+                  </div>
+
+                  <span
+                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border transition-all ${!isDebugAllowed
+                      ? "bg-white/5 text-white/40 border-white/10"
+                      : !IS_DEBUG_BATTLE_LIVE
+                      ? "bg-amber-500/15 text-amber-300 border-amber-500/30 shadow-[0_0_8px_rgba(245,158,11,0.2)]"
+                      : isDebug
+                        ? "bg-[#E873C3]/30 text-white border-[#E873C3]/50 shadow-[0_0_8px_rgba(232,115,195,0.5)]"
+                        : "bg-white/10 text-white/60 border-white/15"
+                      }`}
+                  >
+                    {!isDebugAllowed ? "OFF" : !IS_DEBUG_BATTLE_LIVE ? "SOON" : isDebug ? "1v1 Debug" : "Debug"}
+                  </span>
+                </div>
+
+                <div className="mt-3 w-full relative z-10">
+                  <p
+                    className={`text-sm sm:text-base font-display font-bold tracking-wide ${isDebug && isDebugAllowed && IS_DEBUG_BATTLE_LIVE ? "text-white" : "text-white/90 group-hover:text-white"
+                      }`}
+                  >
+                    Debug Battle
+                  </p>
+                  <p
+                    className={`text-[11px] mt-0.5 font-medium leading-snug ${isDebug && isDebugAllowed && IS_DEBUG_BATTLE_LIVE ? "text-white/80" : "text-white/60 group-hover:text-white/80"
+                      }`}
+                  >
+                    Find &amp; fix file bugs
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-2 text-[10px] font-mono text-emerald-300">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>{!isDebugAllowed ? "Disabled" : !IS_DEBUG_BATTLE_LIVE ? "Live Soon" : (queueCounts.debug > 0 ? `${queueCounts.debug} in queue` : 'Queue open')}</span>
                   </div>
                 </div>
               </button>
             </div>
+
+            {isDebug && isDebugAllowed && IS_DEBUG_BATTLE_LIVE && queueState === "idle" && (
+              <div className="relative z-10 mb-3 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-white/60">
+                  Language
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {DEBUG_LANGUAGES.map((langOpt) => {
+                    const count = queueCounts.debugByLanguage?.[langOpt.id] ?? 0;
+                    const active = debugLanguage === langOpt.id;
+                    return (
+                      <button
+                        key={langOpt.id}
+                        type="button"
+                        onClick={() => setDebugLanguage(langOpt.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer border ${active
+                          ? "bg-purple-500/20 text-white border-purple-400/50"
+                          : "bg-white/5 text-white/65 border-white/10 hover:text-white hover:border-white/25"
+                          }`}
+                      >
+                        {langOpt.short}
+                        {count > 0 && (
+                          <span className="ml-1 text-[9px] text-emerald-300">({count})</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {error && (
               <div className="bg-red-500/10 border border-red-500/25 text-red-200 px-4 py-2.5 rounded-xl text-xs mb-3 text-center relative z-10">
@@ -798,11 +968,11 @@ export default function MatchmakingPanel({
 
                 <div className="relative flex items-center gap-1.5 cursor-pointer group/tip">
                   <Timer size={14} className="text-white/80 shrink-0 group-hover/tip:scale-110 transition-transform" />
-                  <span className="font-bold text-white/90">{isCode ? "15m" : "5 Rds"}</span>
+                  <span className="font-bold text-white/90">{isDebug ? "10m · 5 Lives" : isCode ? "15m" : "5 Rds"}</span>
 
                   <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tip:flex flex-col items-center pointer-events-none z-30 whitespace-nowrap">
                     <span className="bg-[#120a26] text-white font-sans text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20 shadow-[0_0_15px_rgba(255,255,255,0.2)]">
-                      {isCode ? "Match Limit: 15 minutes" : "Match Limit: 5 rapid rounds"}
+                      {isDebug ? "Match Limit: 10 minutes · 5 Lives" : isCode ? "Match Limit: 15 minutes" : "Match Limit: 5 rapid rounds"}
                     </span>
                     <div className="w-1.5 h-1.5 bg-[#120a26] border-r border-b border-white/20 rotate-45 -mt-1" />
                   </div>
@@ -826,12 +996,12 @@ export default function MatchmakingPanel({
 
             {queueState === "idle" && (
               <div className="w-full relative z-10 mt-auto">
-                {isCode && !IS_CODE_BATTLE_LIVE ? (
+                {(isCode && !IS_CODE_BATTLE_LIVE) || (isDebug && !IS_DEBUG_BATTLE_LIVE) ? (
                   <button
                     disabled
                     className="w-full h-14 text-sm font-bold tracking-wider uppercase rounded-2xl bg-white/5 border border-white/10 text-white/40 cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    <span>Code Battle Will Be Live Soon</span>
+                    <span>{isDebug ? "Debug Battle Will Be Live Soon" : "Code Battle Will Be Live Soon"}</span>
                   </button>
                 ) : (
                   <button
@@ -877,8 +1047,8 @@ export default function MatchmakingPanel({
               <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
                 <h4 className="text-xs font-display font-bold text-white uppercase tracking-wider flex items-center gap-2">
                   <Award size={15} className="text-[#D95FD1] fill-[#D95FD1]" /> Battle Stats
-                  <span className="text-[10px] font-mono text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 uppercase font-bold">
-                    {isCode ? "Code" : "MCQ"}
+                  <span className="text-[10px] font-mono text-white/80 bg-white/10 px-2 py-0.5 rounded-full border border-white/15 uppercase font-semibold">
+                    {isDebug ? "Debug" : isCode ? "Code" : "MCQ"}
                   </span>
                 </h4>
                 <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">LIVE</span>
@@ -936,23 +1106,23 @@ export default function MatchmakingPanel({
 
                 <div className="space-y-2 text-[11px] sm:text-xs">
                   <div className="flex items-start gap-2 text-white/80">
-                    <span className="text-amber-400 shrink-0 mt-0.5 font-bold">⚡</span>
+                    <Zap className="size-3.5 text-amber-400 shrink-0 mt-0.5" />
                     <p className="leading-snug">
-                      <strong className="text-amber-300 font-semibold">Speed Bonus:</strong> Solves completed under 3 mins award <span className="text-emerald-400 font-bold">+5 bonus ELO</span>.
+                      <strong className="text-white font-semibold">Speed Bonus:</strong> Solves under 3 mins award <span className="text-emerald-400 font-semibold">+5 bonus ELO</span>.
                     </p>
                   </div>
 
                   <div className="flex items-start gap-2 text-white/80">
-                    <span className="text-[#00FFE9] shrink-0 mt-0.5 font-bold">🧠</span>
+                    <Bug className="size-3.5 text-purple-300 shrink-0 mt-0.5" />
                     <p className="leading-snug">
-                      <strong className="text-[#00FFE9] font-semibold">MCQ Streak:</strong> Answering within 5s grants <span className="text-purple-300 font-bold">2x combo multiplier</span>.
+                      <strong className="text-white font-semibold">Debug &amp; MCQ:</strong> Test edits with <span className="text-white font-semibold">Run</span> (4s cooldown) to save your 5 Debug lives; quick MCQ replies build <span className="text-purple-300 font-semibold">2x combos</span>.
                     </p>
                   </div>
 
                   <div className="flex items-start gap-2 text-white/80">
-                    <span className="text-rose-400 shrink-0 mt-0.5 font-bold">⚠️</span>
+                    <AlertTriangle className="size-3.5 text-rose-400 shrink-0 mt-0.5" />
                     <p className="leading-snug">
-                      <strong className="text-rose-300 font-semibold">Forfeit Penalty:</strong> Leaving an active duel deducts <span className="text-rose-400 font-bold">15 ELO</span> from rating.
+                      <strong className="text-white font-semibold">Forfeit:</strong> Leaving an active match deducts <span className="text-rose-400 font-semibold">15 ELO</span>.
                     </p>
                   </div>
                 </div>

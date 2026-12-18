@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Brain, Code2, Globe, Trophy } from "lucide-react";
+import { Brain, Bug, Code2, Globe, Trophy } from "lucide-react";
+
+const IS_DEBUG_BATTLE_LIVE = process.env.NEXT_PUBLIC_DEBUG_BATTLE_ENABLED === "true";
 import { useRouter } from "next/navigation";
 import { Podium } from "./Podium";
 import { RankTable } from "./RankTable";
@@ -26,6 +28,9 @@ const SCOPES: Array<{ id: Scope; label: string; icon: typeof Globe }> = [
   { id: "global", label: "Global", icon: Globe },
   { id: "code", label: "Code Battle", icon: Code2 },
   { id: "mcq", label: "MCQ Battle", icon: Brain },
+  ...(IS_DEBUG_BATTLE_LIVE
+    ? [{ id: "debug" as Scope, label: "Debug Battle", icon: Bug }]
+    : []),
 ];
 
 const TIMEFRAMES: Timeframe[] = ["daily", "weekly", "monthly"];
@@ -68,7 +73,7 @@ export default function Leaderboard() {
     let ignore = false;
     async function fetchLeaderboard() {
       try {
-        const res = await fetch(`/api/battle/leaderboard?mode=${scope}`);
+        const res = await fetch(`/api/battle/leaderboard?mode=${scope}&fresh=1`, { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to load leaderboard");
         const data = await res.json();
         if (!ignore) {
@@ -153,8 +158,8 @@ export default function Leaderboard() {
         </h1>
         <p className="mt-1.5 max-w-lg text-center text-xs font-light text-text-secondary md:text-sm">
           {scope === "global"
-            ? "The quadrant&apos;s most accomplished explorers, ranked by XP, referrals, and learning progress."
-            : "The quadrant&apos;s elite battle gladiators, ranked by competitive ELO rating and combat victories."}
+            ? "The quadrant's most accomplished explorers, ranked by XP, referrals, and learning progress."
+            : "The quadrant's elite battle gladiators, ranked by competitive ELO rating and combat victories."}
         </p>
 
         <div className="relative mt-5 flex rounded-pill border border-border-subtle bg-bg-surface p-1">

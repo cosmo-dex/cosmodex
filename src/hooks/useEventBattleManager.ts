@@ -6,6 +6,7 @@ import {
   getStoredActiveMatch,
   setStoredActiveMatch,
   parseEventId,
+  type BattleMode,
 } from '@/lib/battleEvent';
 
 export interface BattleUserSession {
@@ -19,14 +20,15 @@ export interface MatchInfo {
   opponentUsername: string;
   opponentElo: number;
   opponentAvatar?: string | null;
-  mode: 'code' | 'mcq';
+  mode: BattleMode;
+  language?: string | null;
   eventId?: string | null;
 }
 
 export interface EventBattleManagerOptions {
   eventId: string; // Canonical event UUID
   isBattleArenaEnabled: boolean;
-  allowedModes: ('code' | 'mcq')[];
+  allowedModes: BattleMode[];
   onLeaderboardRefresh?: () => void;
   lazy?: boolean; // When true, socket connects only on explicit demand or active match recovery
 }
@@ -73,6 +75,7 @@ export function useEventBattleManager({
         opponentElo: stored.opponentElo,
         opponentAvatar: stored.opponentAvatar,
         mode: stored.mode,
+        language: stored.language ?? null,
         eventId: stored.eventId,
       };
     }
@@ -82,7 +85,7 @@ export function useEventBattleManager({
 
   // Queue state tracking
   const [isQueued, setIsQueued] = useState(false);
-  const [queuedMode, setQueuedMode] = useState<'code' | 'mcq' | null>(null);
+  const [queuedMode, setQueuedMode] = useState<BattleMode | null>(null);
   const [queueJoinedAt, setQueueJoinedAt] = useState<number | null>(null);
   const [hasRequestedConnect, setHasRequestedConnect] = useState<boolean>(() => {
     const stored = getStoredActiveMatch();
@@ -129,6 +132,7 @@ export function useEventBattleManager({
         opponentElo: enriched.opponentElo,
         opponentAvatar: enriched.opponentAvatar,
         mode: enriched.mode,
+        language: enriched.language ?? null,
         eventId: enriched.eventId,
       });
     },
@@ -180,7 +184,7 @@ export function useEventBattleManager({
           });
 
           // Matchmaking and Queue listeners
-          activeSocket.on('queue_joined', (payload: { mode?: 'code' | 'mcq' }) => {
+          activeSocket.on('queue_joined', (payload: { mode?: BattleMode }) => {
             if (!isMounted) return;
             setIsQueued(true);
             setQueuedMode(payload?.mode || null);
@@ -276,7 +280,7 @@ export function useEventBattleManager({
   }, []);
 
   // 6. Explicit queue actions
-  const joinQueue = useCallback((mode: 'code' | 'mcq') => {
+  const joinQueue = useCallback((mode: BattleMode) => {
     ensureConnected();
     const canonicalEventId = parseEventId(eventId);
     if (socketRef.current) {

@@ -12,6 +12,7 @@
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
     "seed": "tsx prisma/seed.ts",
+    "seed:debug": "tsx prisma/seed-debug-battles.ts",
     "seed:mcqs": "node prisma/seed-mcqs.mjs",
     "complete:courses": "node prisma/complete-courses.mjs",
     "test:lint": "pnpm run lint",

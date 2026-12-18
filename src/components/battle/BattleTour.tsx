@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, ChevronRight, Swords, ListChecks, Zap, Terminal } from 'lucide-react';
+import { X, ChevronRight, Swords, ListChecks, Zap, Terminal, Bug } from 'lucide-react';
 
 const STORAGE_KEY = 'cosmodex_battle_tour_complete';
 
@@ -44,6 +44,17 @@ const TOUR_STEPS: TourStep[] = [
     position: 'left',
     highlight: 'Compete to solve algorithms faster',
   },
+  ...(process.env.NEXT_PUBLIC_DEBUG_BATTLE_ENABLED === 'true'
+    ? [{
+        id: 'mode-selection-debug',
+        targetId: 'battle-mode-debug',
+        title: 'Debug Battle',
+        description: 'Fix seeded bugs in a source file within 10 minutes using 5 lives.',
+        icon: <Bug size={24} className="text-purple-400" />,
+        position: 'left' as const,
+        highlight: 'Test with Run (4s cooldown) · 5 lives',
+      }]
+    : []),
   {
     id: 'join-match',
     targetId: 'battle-join-btn',

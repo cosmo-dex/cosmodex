@@ -1,5 +1,5 @@
 export type Tier = "bronze" | "silver" | "gold" | "platinum" | "diamond";
-export type Scope = "global" | "mcq" | "code";
+export type Scope = "global" | "mcq" | "code" | "debug";
 export type Timeframe = "daily" | "weekly" | "monthly";
 
 export type Player = {

@@ -1302,21 +1302,22 @@ h6 {
 }
 
 /* ── MAIN 2-COLUMN LAYOUT ──────────────────────────── */
-.arena-main {
-  display: grid;
-  grid-template-columns: 340px 1fr;
-  flex: 1;
-  overflow: hidden;
-  min-height: 0;
-}
+@layer components {
+  .arena-main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+  }
 
-/* ── LEFT PANEL ────────────────────────────────────── */
-.arena-left {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: #0d0b16;
-  border-right: 1px solid rgba(139, 92, 246, 0.12);
+  /* ── LEFT PANEL ────────────────────────────────────── */
+  .arena-left {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0d0b16;
+    border-right: 1px solid rgba(139, 92, 246, 0.12);
+  }
 }
 
 /* Problem panel — scrollable */
@@ -1553,11 +1554,13 @@ h6 {
 }
 
 /* ── RIGHT PANEL ───────────────────────────────────── */
-.arena-right {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: #0c0a15;
+@layer components {
+  .arena-right {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0c0a15;
+  }
 }
 
 /* Editor toolbar */
@@ -1815,7 +1818,7 @@ h6 {
 .arena-output-section {
   flex-shrink: 0;
   border-top: 1px solid rgba(139, 92, 246, 0.1);
-  max-height: 180px;
+  max-height: 220px;
   overflow-y: auto;
   background: #08070f;
 }
@@ -2040,9 +2043,15 @@ h6 {
 
 /* ── Responsive: stack on smaller screens ──────────── */
 @media (max-width: 768px) {
-  .arena-main {
-    grid-template-columns: 1fr;
-    grid-template-rows: 40vh 1fr;
+  .arena-game-wrapper {
+    height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .arena-topbar {
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .arena-left {

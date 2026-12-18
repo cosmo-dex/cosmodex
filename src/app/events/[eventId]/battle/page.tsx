@@ -9,6 +9,7 @@ import RisingStars from '@/components/RisingStar';
 import MatchmakingPanel from '@/components/battle/MatchmakingPanel';
 import ActiveMatchView from '@/components/battle/ActiveMatchView';
 import { useEventBattleContext } from '@/providers/EventBattleContext';
+import type { BattleMode } from '@/lib/battleEvent';
 import {
   Swords,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
   Trophy,
   ExternalLink,
   Users,
+  Bug,
 } from 'lucide-react';
 
 interface EventDetail {
@@ -40,12 +42,12 @@ interface EventDetail {
   submission_config?: {
     battle_arena?: {
       enabled: boolean;
-      allowed_modes: ('code' | 'mcq')[];
+      allowed_modes: BattleMode[];
     };
   } | null;
   battle_arena?: {
     enabled: boolean;
-    allowed_modes: ('code' | 'mcq')[];
+    allowed_modes: BattleMode[];
   };
 }
 
@@ -64,7 +66,7 @@ export default function EventBattlePage() {
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [userRegistration, setUserRegistration] = useState<UserRegistration | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedMode, setSelectedMode] = useState<'code' | 'mcq'>('code');
+  const [selectedMode, setSelectedMode] = useState<BattleMode>('code');
 
   // Private event unlock
   const [unlockToken, setUnlockToken] = useState<string>(() => {
@@ -152,7 +154,7 @@ export default function EventBattlePage() {
     Array.isArray(battleConfig?.allowed_modes) &&
     battleConfig.allowed_modes.length > 0
   );
-  const allowedModes = useMemo<('code' | 'mcq')[]>(() => {
+  const allowedModes = useMemo<BattleMode[]>(() => {
     return isBattleEnabled && battleConfig?.allowed_modes ? battleConfig.allowed_modes : [];
   }, [isBattleEnabled, battleConfig]);
 
@@ -295,7 +297,7 @@ export default function EventBattlePage() {
             <div className="flex items-center gap-3">
               <div className="w-3 h-3 rounded-full bg-[#FF416C] animate-ping" />
               <span className="text-sm font-bold text-white">
-                Matchmaking in progress for {eventBattleContext.queuedMode === 'mcq' ? 'MCQ (1v1)' : 'Coding (1v1)'}...
+                Matchmaking in progress for {eventBattleContext.queuedMode === 'mcq' ? 'MCQ (1v1)' : eventBattleContext.queuedMode === 'debug' ? 'Debug (1v1)' : 'Coding (1v1)'}...
               </span>
             </div>
             <button
@@ -405,7 +407,7 @@ export default function EventBattlePage() {
                 <span>Select Battle Arena Mode</span>
               </h2>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className={`grid grid-cols-1 ${allowedModes.includes('debug') ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`}>
                 {/* Coding Battle Card */}
                 {allowedModes.includes('code') && (
                   <div
@@ -470,6 +472,40 @@ export default function EventBattlePage() {
                     </div>
                     <p className="text-xs text-white/70 leading-relaxed">
                       Answer multiple-choice technical questions head-to-head under tight round timers with speed multipliers and streak bonuses.
+                    </p>
+                  </div>
+                )}
+
+                {/* Debug Battle Card */}
+                {allowedModes.includes('debug') && (
+                  <div
+                    onClick={() => setSelectedMode('debug')}
+                    className={`relative p-5 rounded-2xl border transition-all cursor-pointer backdrop-blur-md ${
+                      effectiveSelectedMode === 'debug'
+                        ? 'bg-gradient-to-br from-[#FF416C]/15 to-[#8A2387]/15 border-[#FF416C]/60 shadow-[0_0_25px_rgba(255,65,108,0.25)]'
+                        : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.05] hover:border-white/20'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 rounded-xl bg-white/10 border border-white/15 text-white">
+                          <Bug size={20} />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-black text-white">Debug Battle (1v1)</h3>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+                            Bug Fixing
+                          </span>
+                        </div>
+                      </div>
+                      {effectiveSelectedMode === 'debug' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#FF416C] text-white">
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-white/70 leading-relaxed">
+                      Fix seeded bugs and pass all test cases head-to-head with 5 lives.
                     </p>
                   </div>
                 )}

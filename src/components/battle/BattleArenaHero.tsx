@@ -2,6 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 
+const IS_DEBUG_BATTLE_LIVE = process.env.NEXT_PUBLIC_DEBUG_BATTLE_ENABLED === 'true';
+
 export default function BattleArenaHero() {
   const router = useRouter();
 
@@ -29,7 +31,9 @@ export default function BattleArenaHero() {
           Battle <span className="bg-gradient-to-r from-[#E873C3] via-[#C453D6] to-[#8D37D6] bg-clip-text text-transparent ">Arena</span>
         </h1>
         <p className="text-white/70 text-xs sm:text-sm font-medium tracking-wide max-w-lg mx-auto">
-          1v1 Competitive Coding & MCQ Speed Battles
+          {IS_DEBUG_BATTLE_LIVE
+            ? "1v1 Competitive Coding, Debug & MCQ Speed Battles"
+            : "1v1 Competitive Coding & MCQ Speed Battles"}
         </p>
       </div>
     </section>

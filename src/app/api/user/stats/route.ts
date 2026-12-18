@@ -43,12 +43,14 @@ export async function GET(req: NextRequest) {
         experienceLevel: 'Initiate',
         elo: 1000,
         mcqElo: 1000,
+        debugElo: 1000,
         wins: 0,
         losses: 0,
         draws: 0,
         streak: 0,
         bestStreak: 0,
         arenaXp: 0,
+        xpTotal: 0,
         totalSolved: 0,
         badgeCount: 0,
         badges: [],
@@ -58,6 +60,7 @@ export async function GET(req: NextRequest) {
         avgTime: "—",
         codeStats: defaultModeStats,
         mcqStats: defaultModeStats,
+        debugStats: defaultModeStats,
       }, {
         status: userId ? 200 : 401,
         headers: {
@@ -66,7 +69,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const [arenaStats, user, battleStats, userBadges, recentProgress, enrollments, recentCodeMatches, recentMcqMatches] = await Promise.all([
+    const [arenaStats, user, battleStats, userBadges, recentProgress, enrollments, recentCodeMatches, recentDebugMatches, recentMcqMatches] = await Promise.all([
       prisma.arena_stats.findUnique({
         where: { user_id: userId },
         select: {
@@ -85,6 +88,7 @@ export async function GET(req: NextRequest) {
           level: true,
           experience_level: true,
           avatar_url: true,
+          xp_total: true,
         },
       }),
 
@@ -93,6 +97,7 @@ export async function GET(req: NextRequest) {
         select: {
           elo_rating: true,
           mcq_elo_rating: true,
+          debug_elo_rating: true,
           wins: true,
           losses: true,
           draws: true,
@@ -143,6 +148,39 @@ export async function GET(req: NextRequest) {
         where: {
           OR: [{ player1_id: userId }, { player2_id: userId }],
           status: 'COMPLETED',
+          mode: { not: 'debug' },
+        },
+        select: {
+          id: true,
+          mode: true,
+          event_id: true,
+          player1_id: true,
+          player2_id: true,
+          winner_id: true,
+          started_at: true,
+          ended_at: true,
+          metadata_json: true,
+        },
+        orderBy: { started_at: 'desc' },
+        take: 30,
+      }),
+
+      prisma.battle_matches.findMany({
+        where: {
+          OR: [{ player1_id: userId }, { player2_id: userId }],
+          status: 'COMPLETED',
+          mode: 'debug',
+        },
+        select: {
+          id: true,
+          mode: true,
+          event_id: true,
+          player1_id: true,
+          player2_id: true,
+          winner_id: true,
+          started_at: true,
+          ended_at: true,
+          metadata_json: true,
         },
         orderBy: { started_at: 'desc' },
         take: 30,
@@ -158,7 +196,7 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
-    const allMatches = [...recentCodeMatches, ...recentMcqMatches];
+    const allMatches = [...recentCodeMatches, ...recentDebugMatches, ...recentMcqMatches];
     const opponentIds = Array.from(
       new Set(
         allMatches.map((m) => (m.player1_id === userId ? m.player2_id : m.player1_id))
@@ -168,15 +206,24 @@ export async function GET(req: NextRequest) {
     const opponentStatsList = opponentIds.length > 0
       ? await prisma.battle_user_stats.findMany({
           where: { user_id: { in: opponentIds } },
-          select: { user_id: true, elo_rating: true, mcq_elo_rating: true },
+          select: { user_id: true, elo_rating: true, mcq_elo_rating: true, debug_elo_rating: true },
         })
       : [];
 
     const oppStatsMap = new Map(opponentStatsList.map((s) => [s.user_id, s]));
 
     const buildModeStats = (
-      matches: typeof recentCodeMatches,
-      modeType: 'code' | 'mcq',
+      matches: Array<{
+        id: string;
+        player1_id: string;
+        player2_id: string;
+        winner_id: string | null;
+        started_at: Date;
+        ended_at: Date | null;
+        event_id?: string | null;
+        metadata_json?: unknown;
+      }>,
+      modeType: 'code' | 'mcq' | 'debug',
       userRating: number
     ) => {
       const sorted = [...matches].sort(
@@ -225,14 +272,37 @@ export async function GET(req: NextRequest) {
         const oppId = m.player1_id === userId ? m.player2_id : m.player1_id;
         const oppStat = oppStatsMap.get(oppId);
         const oppRating =
-          modeType === 'code'
-            ? (oppStat?.elo_rating ?? 1000)
-            : (oppStat?.mcq_elo_rating ?? 1000);
+          modeType === 'debug'
+            ? (oppStat?.debug_elo_rating ?? 1000)
+            : modeType === 'mcq'
+              ? (oppStat?.mcq_elo_rating ?? 1000)
+              : (oppStat?.elo_rating ?? 1000);
 
-        const matchWithDelta = m as { player1_elo_delta?: number | null; player2_elo_delta?: number | null };
-        const rawDelta = m.player1_id === userId ? matchWithDelta.player1_elo_delta : matchWithDelta.player2_elo_delta;
+        const matchWithMeta = m as {
+          player1_elo_delta?: number | null;
+          player2_elo_delta?: number | null;
+          event_id?: string | null;
+          metadata_json?: unknown;
+        };
+        const metaObj =
+          matchWithMeta.metadata_json &&
+          typeof matchWithMeta.metadata_json === 'object' &&
+          !Array.isArray(matchWithMeta.metadata_json)
+            ? (matchWithMeta.metadata_json as Record<string, unknown>)
+            : null;
+        const metaEloUpdates =
+          metaObj?.eloUpdates && typeof metaObj.eloUpdates === 'object'
+            ? (metaObj.eloUpdates as Record<string, { delta?: unknown }>)
+            : null;
+        const metaDelta = metaEloUpdates?.[userId]?.delta;
+        const rawDelta = m.player1_id === userId ? matchWithMeta.player1_elo_delta : matchWithMeta.player2_elo_delta;
+
         let delta: number;
-        if (typeof rawDelta === 'number' && rawDelta !== 0) {
+        if (matchWithMeta.event_id || metaObj?.rated === false) {
+          delta = 0;
+        } else if (typeof metaDelta === 'number') {
+          delta = metaDelta;
+        } else if (typeof rawDelta === 'number' && rawDelta !== 0) {
           delta = rawDelta;
         } else {
           const preMatchUserRating = isWin ? userRating - 16 : (!isDraw ? userRating + 16 : userRating);
@@ -279,11 +349,14 @@ export async function GET(req: NextRequest) {
 
     const codeUserRating = (battleStats as { elo_rating?: number } | null)?.elo_rating ?? 1000;
     const mcqUserRating = (battleStats as { mcq_elo_rating?: number } | null)?.mcq_elo_rating ?? 1000;
+    const debugUserRating = (battleStats as { debug_elo_rating?: number } | null)?.debug_elo_rating ?? 1000;
     const codeStats = buildModeStats(recentCodeMatches, 'code', codeUserRating);
     const mcqStats = buildModeStats(recentMcqMatches, 'mcq', mcqUserRating);
+    const debugStats = buildModeStats(recentDebugMatches, 'debug', debugUserRating);
 
     const allCompletedMatches = [
       ...recentCodeMatches.map((m) => ({ ...m, battleType: 'code' as const })),
+      ...recentDebugMatches.map((m) => ({ ...m, battleType: 'debug' as const })),
       ...recentMcqMatches.map((m) => ({ ...m, battleType: 'mcq' as const })),
     ].sort(
       (a, b) =>
@@ -300,9 +373,9 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const wins = (battleStats as { wins?: number } | null)?.wins ?? (codeStats.wins + mcqStats.wins);
-    const losses = (battleStats as { losses?: number } | null)?.losses ?? (codeStats.losses + mcqStats.losses);
-    const draws = (battleStats as { draws?: number } | null)?.draws ?? (codeStats.draws + mcqStats.draws);
+    const wins = (battleStats as { wins?: number } | null)?.wins ?? (codeStats.wins + debugStats.wins + mcqStats.wins);
+    const losses = (battleStats as { losses?: number } | null)?.losses ?? (codeStats.losses + debugStats.losses + mcqStats.losses);
+    const draws = (battleStats as { draws?: number } | null)?.draws ?? (codeStats.draws + debugStats.draws + mcqStats.draws);
 
     const allValidDurations = allCompletedMatches
       .filter((m) => m.ended_at && m.started_at)
@@ -355,18 +428,23 @@ export async function GET(req: NextRequest) {
 
     activities.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-    const recentMatches = [
-      ...codeStats.recentMatches,
-      ...mcqStats.recentMatches,
-    ].slice(0, 3);
+    const modeRecentById = new Map<string, (typeof codeStats.recentMatches)[number]>();
+    for (const r of [...codeStats.recentMatches, ...debugStats.recentMatches, ...mcqStats.recentMatches]) {
+      modeRecentById.set(r.id, r);
+    }
+    const recentMatches = allCompletedMatches
+      .map((m) => modeRecentById.get(m.id))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r))
+      .slice(0, 3);
 
     return NextResponse.json({
       username: (user as { username?: string } | null)?.username ?? '',
       avatarUrl: (user as { avatar_url?: string | null } | null)?.avatar_url ?? null,
       level: (user as { level?: number } | null)?.level ?? 1,
       experienceLevel: (user as { experience_level?: string } | null)?.experience_level ?? 'Beginner',
-      elo: (battleStats as { elo_rating?: number } | null)?.elo_rating ?? 1000,
-      mcqElo: (battleStats as { mcq_elo_rating?: number } | null)?.mcq_elo_rating ?? 1000,
+      elo: codeUserRating,
+      mcqElo: mcqUserRating,
+      debugElo: debugUserRating,
       wins,
       losses,
       draws,
@@ -374,6 +452,7 @@ export async function GET(req: NextRequest) {
       streak: overallStreak,
       bestStreak: Math.max(overallStreak, (arenaStats as { best_streak?: number } | null)?.best_streak ?? 0),
       arenaXp: (arenaStats as { total_xp?: number } | null)?.total_xp ?? 0,
+      xpTotal: (user as { xp_total?: number | null } | null)?.xp_total ?? 0,
       totalSolved: (arenaStats as { total_solved?: number } | null)?.total_solved ?? 0,
       badgeCount: userBadges.length,
       badges: userBadges.map((ub) => ({
@@ -388,6 +467,7 @@ export async function GET(req: NextRequest) {
       recentMatches,
       codeStats,
       mcqStats,
+      debugStats,
       enrollments: enrollments.map((e) => ({
         id: e.id,
         languageId: e.languages?.id ?? '',
@@ -399,7 +479,7 @@ export async function GET(req: NextRequest) {
       })),
     }, {
       headers: {
-        'Cache-Control': 'private, max-age=30, stale-while-revalidate=60',
+        'Cache-Control': 'private, no-cache, no-store, must-revalidate',
       },
     });
   } catch (err) {

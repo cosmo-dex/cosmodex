@@ -1,0 +1,18 @@
+FROM golang:1.24-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/sandbox-runner ./cmd/runner
+
+FROM eclipse-temurin:21-jdk-alpine
+RUN apk add --no-cache python3 nodejs g++ util-linux-misc \
+  && addgroup -g 1000 cdx \
+  && addgroup -g 65001 sandbox \
+  && adduser -D -u 65001 -G sandbox -h /tmp sandbox \
+  && mkdir -p /tmp/runs /var/run/cdx \
+  && chmod 1777 /tmp/runs
+
+COPY --from=builder /out/sandbox-runner /usr/local/bin/sandbox-runner
+
+ENTRYPOINT ["/usr/local/bin/sandbox-runner"]

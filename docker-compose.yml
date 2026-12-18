@@ -28,7 +28,75 @@ services:
       - "6379:6379"
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  sandbox-runner:
+    build:
+      context: ./services/battle-arena
+      dockerfile: Dockerfile.runner
+    container_name: cosmodex-sandbox-runner
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1024m
+    environment:
+      RUNNER_SOCKET_PATH: /var/run/cdx/runner.sock
+      RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-4}
+    tmpfs:
+      - /tmp/runs:rw,nosuid,nodev,exec,size=128m,mode=1777
+    volumes:
+      - runner_sock:/var/run/cdx
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/run/cdx/runner.sock"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  battle-arena:
+    build:
+      context: ./services/battle-arena
+      dockerfile: Dockerfile.arena
+    container_name: cosmodex-battle-arena
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      sandbox-runner:
+        condition: service_healthy
+    environment:
+      PORT: "3001"
+      DATABASE_URL: postgresql://postgres:YourStrongLocalPassword2024@db:5432/postgres
+      REDIS_URL: redis://redis:6379
+      RUNNER_SOCKET_PATH: /var/run/cdx/runner.sock
+      JWT_SECRET: ${JWT_SECRET:-replace-with-at-least-32-char-shared-jwt-secret}
+      ENABLE_DEBUG_EXECUTE_HTTP: ${ENABLE_DEBUG_EXECUTE_HTTP:-false}
+      DEBUG_MATCH_DURATION_SEC: ${DEBUG_MATCH_DURATION_SEC:-600}
+    volumes:
+      - runner_sock:/var/run/cdx
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   db-data:
   redisdata:
+  runner_sock:

@@ -11,7 +11,7 @@ import ActiveMatchView from '@/components/battle/ActiveMatchView';
 import BattleTour from '@/components/battle/BattleTour';
 import { createArenaSocket, ArenaSocket } from '@/lib/arenaWsClient';
 import RisingStars from '@/components/RisingStar';
-import { resolveBattleEventId, setStoredEventId, getStoredActiveMatch, setStoredActiveMatch } from '@/lib/battleEvent';
+import { resolveBattleEventId, setStoredEventId, getStoredActiveMatch, setStoredActiveMatch, type BattleMode } from '@/lib/battleEvent';
 import { Swords, AlertTriangle, X } from 'lucide-react';
 
 interface UserSession {
@@ -25,7 +25,8 @@ interface MatchInfo {
   opponentUsername: string;
   opponentElo: number;
   opponentAvatar?: string | null;
-  mode: 'code' | 'mcq';
+  mode: BattleMode;
+  language?: string | null;
   eventId?: string | null;
 }
 
@@ -61,6 +62,7 @@ function BattlePageContent() {
   const [matchInfo, setMatchInfo] = useState<MatchInfo | null>(() => getStoredActiveMatch());
   const [socket, setSocket] = useState<ArenaSocket | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [lastMatchMode, setLastMatchMode] = useState<BattleMode | null>(null);
   const matchInfoRef = useRef<MatchInfo | null>(null);
 
   // Keep ref in sync so socket callbacks always see latest value
@@ -69,6 +71,7 @@ function BattlePageContent() {
   }, [matchInfo]);
 
   useEffect(() => {
+    let isMounted = true;
     let activeSocket: ArenaSocket | null = null;
     const arenaUrl = getArenaUrl();
 
@@ -78,6 +81,7 @@ function BattlePageContent() {
         return res.json();
       })
       .then((data) => {
+        if (!isMounted) return;
         if (data.token && data.userId) {
           setUser({ userId: data.userId, username: data.username });
 
@@ -94,9 +98,12 @@ function BattlePageContent() {
         }
       })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
 
     return () => {
+      isMounted = false;
       activeSocket?.disconnect();
     };
   }, []);
@@ -114,6 +121,7 @@ function BattlePageContent() {
           userId={user.userId}
           username={user.username}
           onLeave={() => {
+            setLastMatchMode(matchInfo.mode);
             setMatchInfo(null);
             setStoredActiveMatch(null);
             setRefreshKey((k) => k + 1);
@@ -272,6 +280,7 @@ function BattlePageContent() {
                   userId={user.userId}
                   username={user.username}
                   eventId={eventId}
+                  initialMode={lastMatchMode}
                   onMatchFound={(info) => {
                     setMatchInfo(info);
                     setStoredActiveMatch(info);

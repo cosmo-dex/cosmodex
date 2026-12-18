@@ -13,18 +13,26 @@ interface LeaderboardEntry {
 }
 
 const memoryCache = new Map<string, { timestamp: number; data: LeaderboardEntry[] }>();
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = 5_000;
 
 export async function GET(req: NextRequest) {
   const modeParam = req.nextUrl.searchParams.get('mode');
-  const mode = modeParam === 'mcq' ? 'mcq' : modeParam === 'global' ? 'global' : 'code';
+  const fresh = req.nextUrl.searchParams.get('fresh') === '1';
+  const mode: 'code' | 'mcq' | 'debug' | 'global' =
+    modeParam === 'mcq'
+      ? 'mcq'
+      : modeParam === 'debug'
+        ? 'debug'
+        : modeParam === 'global'
+          ? 'global'
+          : 'code';
   const now = Date.now();
 
-  const cached = memoryCache.get(mode);
+  const cached = !fresh ? memoryCache.get(mode) : undefined;
   if (cached && now - cached.timestamp < CACHE_TTL_MS) {
     return NextResponse.json(cached.data, {
       headers: {
-        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
+        'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=15',
         'X-Cache': 'HIT',
       },
     });
@@ -55,12 +63,15 @@ export async function GET(req: NextRequest) {
           ? [{ users: { xp_total: 'desc' } }, { wins: 'desc' }]
           : mode === 'mcq'
             ? [{ mcq_elo_rating: 'desc' }, { wins: 'desc' }]
-            : [{ elo_rating: 'desc' }, { mcq_elo_rating: 'desc' }, { wins: 'desc' }],
+            : mode === 'debug'
+              ? [{ debug_elo_rating: 'desc' }, { wins: 'desc' }]
+              : [{ elo_rating: 'desc' }, { mcq_elo_rating: 'desc' }, { wins: 'desc' }],
         take: 500,
         select: {
           user_id: true,
           elo_rating: true,
           mcq_elo_rating: true,
+          debug_elo_rating: true,
           wins: true,
           losses: true,
           draws: true,
@@ -81,10 +92,13 @@ export async function GET(req: NextRequest) {
         const mapped = filtered.map((item) => {
           const codeElo = item.elo_rating ?? 1000;
           const mcqElo = item.mcq_elo_rating ?? 1000;
+          const debugElo = item.debug_elo_rating ?? 1000;
           const points = item.users?.xp_total ?? 0;
           let effectiveElo = codeElo;
           if (mode === 'mcq') {
             effectiveElo = mcqElo;
+          } else if (mode === 'debug') {
+            effectiveElo = debugElo;
           } else if (mode === 'global') {
             effectiveElo = points;
           }
@@ -120,8 +134,10 @@ export async function GET(req: NextRequest) {
 
         return NextResponse.json(entries, {
           headers: {
-            'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
-            'X-Cache': 'MISS',
+            'Cache-Control': fresh
+              ? 'private, no-cache, no-store, must-revalidate'
+              : 'public, s-maxage=5, stale-while-revalidate=15',
+            'X-Cache': fresh ? 'BYPASS' : 'MISS',
           },
         });
       }

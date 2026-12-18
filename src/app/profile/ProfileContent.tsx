@@ -25,7 +25,10 @@ import {
   Trophy,
   Code2,
   Brain,
+  Bug,
 } from 'lucide-react';
+
+const IS_DEBUG_BATTLE_LIVE = process.env.NEXT_PUBLIC_DEBUG_BATTLE_ENABLED === 'true';
 import Navbar from '@/components/navbar/Navbar';
 import DashboardBackground from '@/components/dashboard/DashboardBackground';
 import Footer from '@/components/dashboard/Footer';
@@ -70,6 +73,7 @@ interface ProfileContentProps {
   arenaDraws?: number;
   codeElo?: number;
   mcqElo?: number;
+  debugElo?: number;
 }
 
 function getRankLabel(experienceLevel: string | null | undefined): string {
@@ -101,6 +105,7 @@ export default function ProfileContent({
   arenaDraws = 0,
   codeElo = 1000,
   mcqElo = 1000,
+  debugElo = 1000,
 }: ProfileContentProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isAddingSkill, setIsAddingSkill] = useState(false);
@@ -513,8 +518,10 @@ export default function ProfileContent({
                     <div className="text-[#E873C3] drop-shadow-[0_0_8px_rgba(232,115,195,0.6)]">
                       <Swords size={20} />
                     </div>
-                    <div>
-                      <p className="font-bold text-white text-lg leading-none">{codeElo.toLocaleString()}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-base sm:text-lg leading-none truncate">
+                        {Math.max(codeElo, mcqElo, IS_DEBUG_BATTLE_LIVE ? debugElo : 0).toLocaleString()}
+                      </p>
                       <p className="text-[10px] font-mono uppercase tracking-wider text-[#E873C3] mt-1">
                         Battle ELO
                       </p>
@@ -613,8 +620,8 @@ export default function ProfileContent({
                     </div>
                   </div>
 
-                  {/* Dual ELO Rating Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Battle ELO Rating Cards */}
+                  <div className={`grid grid-cols-1 ${IS_DEBUG_BATTLE_LIVE ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4`}>
                     {/* Code Battle ELO Card */}
                     <div className="p-5 rounded-2xl border border-purple-500/25 bg-gradient-to-br from-purple-950/30 via-white/[0.02] to-transparent relative overflow-hidden group hover:border-purple-500/40 transition-all">
                       <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/10 rounded-full blur-2xl pointer-events-none" />
@@ -660,6 +667,31 @@ export default function ProfileContent({
                         High-velocity computer science theory, logic, and syntax duels.
                       </p>
                     </div>
+
+                    {/* Debug Battle ELO Card */}
+                    {IS_DEBUG_BATTLE_LIVE && (
+                      <div className="p-5 rounded-2xl border border-indigo-500/25 bg-gradient-to-br from-indigo-950/30 via-white/[0.02] to-transparent relative overflow-hidden group hover:border-indigo-500/40 transition-all">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/10 rounded-full blur-2xl pointer-events-none" />
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                          <span className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-indigo-300">
+                            <Bug size={16} className="text-indigo-400" />
+                            Debug Battle Rating
+                          </span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-bold">
+                            1v1 Debug
+                          </span>
+                        </div>
+                        <div className="flex items-baseline gap-2 mt-1">
+                          <span className="text-3xl sm:text-4xl font-black font-display text-white tracking-tight">
+                            {debugElo.toLocaleString()}
+                          </span>
+                          <span className="text-sm font-mono font-bold text-indigo-400">ELO</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-2">
+                          1v1 bug hunting and fix verification matches.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Combat Statistics Grid */}

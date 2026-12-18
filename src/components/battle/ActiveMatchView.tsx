@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { ArenaSocket } from '@/lib/arenaWsClient';
 import dynamic from 'next/dynamic';
 import type { Monaco } from '@monaco-editor/react';
@@ -16,17 +16,34 @@ const Editor = dynamic(() => import('@monaco-editor/react'), {
   ),
 });
 import { motion } from 'motion/react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Clock, FileCode2, Heart, Minus, Play, Trophy, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import DashboardBackground from '@/components/dashboard/DashboardBackground';
 import { Starfield } from '../leaderboard/Starfield';
 import { getAvatarUrl } from '@/lib/avatar';
+import type { BattleMode, SanitizedDebugConfig } from '@/lib/battleEvent';
+import { formatRunStatusBadge, resolveDebugRunResultUpdate } from '@/lib/debugMatchUi';
 import AnimatedEloCard, { EloUpdateData } from './AnimatedEloCard';
 
 const STARTERS: Record<string, string> = {
   python: "# Write your solution here\n",
+  javascript: "// Write your solution here\n",
   java: 'import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    // Write your solution here\n  }\n}',
   cpp: "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n  // Write your solution here\n  return 0;\n}",
+};
+
+const DEBUG_LANG_LABELS: Record<string, string> = {
+  python: 'Python 3',
+  javascript: 'JavaScript',
+  java: 'Java 21',
+  cpp: 'C++17',
+};
+
+const MONACO_LANG_MAP: Record<string, string> = {
+  python: 'python',
+  javascript: 'javascript',
+  java: 'java',
+  cpp: 'cpp',
 };
 
 const hearts = (n = 5, max = 5) =>
@@ -41,7 +58,11 @@ interface ProblemDetails {
   title: string;
   description: string;
   difficulty: string;
+  problemType?: string;
+  language?: string | null;
   basePoints: number;
+  totalTestCount?: number;
+  debugConfig?: SanitizedDebugConfig | null;
   testCases: { id: string; input: string; expected: string; isPublic: boolean }[];
   starterCodes?: Record<string, string>;
   starter_codes_json?: Record<string, string>;
@@ -56,10 +77,17 @@ interface CodePlayerState {
   currentDraft?: string;
   stageTimeRemaining?: number;
   submissionsCount?: number;
+  bestPassed?: number;
+  bestPassedTotal?: number;
+  fixesCount?: number;
+  baselinePassed?: number;
+  solved?: boolean;
 }
 
 interface CodeMatchState {
   roomId?: string;
+  mode?: string;
+  language?: string;
   currentStage?: number;
   stageTimeRemaining?: number;
   problems?: string[];
@@ -107,21 +135,52 @@ interface RoundRevealData {
   >;
 }
 
+interface DebugCaseItem {
+  id?: string;
+  index?: number;
+  name?: string;
+  input?: string;
+  expected?: string;
+  actual?: string;
+  error?: string;
+  passed?: boolean;
+  isPublic?: boolean;
+}
+
 interface ExecResult {
   status?: string;
   passedCount?: number;
   totalCount?: number;
   pointsAwarded?: number;
   livesRemaining?: number;
+  stdout?: string;
   error?: string;
   stderr?: string;
-  testCases?: { id?: string; input: string; expected: string; actual?: string; passed?: boolean; isPublic?: boolean }[];
+  compileError?: string;
+  timedOut?: boolean;
+  execTimeMs?: number;
+  cached?: boolean;
+  testCases?: DebugCaseItem[];
 }
 
 interface RunResult {
+  status?: string;
+  passedCount?: number;
+  totalCount?: number;
   stdout?: string;
   stderr?: string;
+  compileError?: string;
   timedOut?: boolean;
+  execTimeMs?: number;
+  cached?: boolean;
+  cooldown?: boolean;
+  retryAfterSec?: number;
+  testCases?: DebugCaseItem[];
+}
+
+interface XpUpdateData {
+  awarded: number;
+  totalXp?: number;
 }
 
 interface MatchInfo {
@@ -130,7 +189,8 @@ interface MatchInfo {
   opponentUsername: string;
   opponentElo: number;
   opponentAvatar?: string | null;
-  mode: 'code' | 'mcq';
+  mode: BattleMode;
+  language?: string | null;
   eventId?: string | null;
 }
 
@@ -145,6 +205,7 @@ interface Props {
 
 export default function ActiveMatchView({ socket, matchInfo, userId, username, onLeave, onMatchCompleted }: Props) {
   const isMcq = matchInfo.mode === 'mcq';
+  const isDebug = matchInfo.mode === 'debug';
   const isEventMatch = Boolean(matchInfo.eventId);
   const hasTriggeredCompletionRef = useRef(false);
 
@@ -161,8 +222,9 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
       .catch(() => { });
   }, []);
 
-  const [code, setCode] = useState(STARTERS.python);
-  const [language, setLanguage] = useState('python');
+  const initialLang = matchInfo.language || 'python';
+  const [code, setCode] = useState(STARTERS[initialLang] || STARTERS.python);
+  const [language, setLanguage] = useState(initialLang);
   const [customStdin, setCustomStdin] = useState('');
   const [showStdin, setShowStdin] = useState(false);
 
@@ -170,6 +232,10 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   const [running, setRunning] = useState(false);
   const [execResult, setExecResult] = useState<ExecResult | null>(null);
   const [runResult, setRunResult] = useState<RunResult | null>(null);
+  const runResultRef = useRef<RunResult | null>(null);
+  const [runCooldownSec, setRunCooldownSec] = useState(0);
+  const [debugTimeLeft, setDebugTimeLeft] = useState(600);
+  const [roomNotice, setRoomNotice] = useState<string | null>(null);
   const [waitingDecision, setWaitingDecision] = useState(false);
   const [decTimer, setDecTimer] = useState(0);
   const [waitTimer, setWaitTimer] = useState(0);
@@ -188,8 +254,26 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
     winnerId: string | null;
     reason: string;
     eloUpdates?: Record<string, EloUpdateData>;
+    xpUpdates?: Record<string, XpUpdateData>;
   } | null>(null);
   const draftRestoredRef = useRef(false);
+  const hasUserEditedRef = useRef(false);
+  const codeRef = useRef(code);
+  const monacoEditorRef = useRef<{ getValue: () => string; setValue: (v: string) => void } | null>(null);
+  const isProgrammaticEditRef = useRef(false);
+
+  const syncEditorCode = useCallback((nextCode: string) => {
+    codeRef.current = nextCode;
+    setCode(nextCode);
+    if (monacoEditorRef.current && monacoEditorRef.current.getValue() !== nextCode) {
+      isProgrammaticEditRef.current = true;
+      try {
+        monacoEditorRef.current.setValue(nextCode);
+      } finally {
+        isProgrammaticEditRef.current = false;
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -220,8 +304,12 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
     if (!socket) return;
 
     const handleRoomError = (err: { message?: string }) => {
+      setRunning(false);
+      setSubmitting(false);
       if (err?.message && /room does not exist|expired|not a participant/i.test(err.message)) {
         onLeave();
+      } else if (err?.message) {
+        setRoomNotice(err.message);
       }
     };
     socket.on('error', handleRoomError);
@@ -305,15 +393,29 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         });
       });
     } else {
-      socket.emit('join_room', { roomId: matchInfo.roomId, userId });
+      const emitJoinRoom = () => {
+        socket.emit('join_room', { roomId: matchInfo.roomId, userId });
+      };
+      if (socket.connected) {
+        emitJoinRoom();
+      }
+      socket.on('connect', emitJoinRoom);
 
       socket.on('room_state_update', (state: CodeMatchState) => {
         setCodeState(state);
+        if (isDebug) {
+          if (typeof state.stageTimeRemaining === 'number') {
+            setDebugTimeLeft(Math.max(0, state.stageTimeRemaining));
+          }
+          if (state.language) {
+            setLanguage(state.language);
+          }
+        }
         const myPlayer = state.players?.[userId];
 
-        if (myPlayer?.currentDraft && !draftRestoredRef.current) {
+        if (myPlayer?.currentDraft && !draftRestoredRef.current && !hasUserEditedRef.current) {
           draftRestoredRef.current = true;
-          setCode(myPlayer.currentDraft);
+          syncEditorCode(myPlayer.currentDraft);
         }
 
         if (myPlayer?.status === 'WAITING_DECISION') {
@@ -327,12 +429,19 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
 
       socket.on('submission_result', (result: ExecResult) => {
         setSubmitting(false);
+        setRoomNotice(null);
         setExecResult(result);
       });
 
       socket.on('run_result', (res: RunResult) => {
         setRunning(false);
-        setRunResult(res);
+        const outcome = resolveDebugRunResultUpdate(runResultRef.current, res, isDebug);
+        runResultRef.current = outcome.nextResult;
+        setRunResult(outcome.nextResult);
+        setRoomNotice(outcome.notice);
+        if (outcome.nextCooldownSec > 0) {
+          setRunCooldownSec(outcome.nextCooldownSec);
+        }
       });
 
       socket.on('opponent_completed_stage', () => {
@@ -348,6 +457,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         winnerId: string | null;
         reason: string;
         eloUpdates?: Record<string, EloUpdateData>;
+        xpUpdates?: Record<string, XpUpdateData>;
       }) => {
         setMatchResult(data);
         if (!hasTriggeredCompletionRef.current) {
@@ -372,6 +482,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
               eloDelta: isEventMatch ? null : (myEloUpdate?.delta ?? null),
               oldElo: isEventMatch ? null : (myEloUpdate?.oldElo ?? null),
               newElo: isEventMatch ? null : (myEloUpdate?.newElo ?? null),
+              xpAwarded: data.xpUpdates?.[userId]?.awarded ?? null,
               matchId: latest?.roomId ?? null,
               isWinner: data.winnerId === userId,
               eventId: matchInfo.eventId ?? null,
@@ -384,6 +495,17 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           return latest;
         });
       });
+
+      return () => {
+        socket.off('connect', emitJoinRoom);
+        socket.off('room_state_update');
+        socket.off('submission_result');
+        socket.off('run_result');
+        socket.off('opponent_completed_stage');
+        socket.off('waiting_for_opponent');
+        socket.off('match_ended');
+        socket.off('error', handleRoomError);
+      };
     }
 
     return () => {
@@ -391,15 +513,27 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
       socket.off('mcq_round_reveal');
       socket.off('mcq_next_round');
       socket.off('mcq_match_ended');
-      socket.off('room_state_update');
-      socket.off('submission_result');
-      socket.off('run_result');
-      socket.off('opponent_completed_stage');
-      socket.off('waiting_for_opponent');
-      socket.off('match_ended');
       socket.off('error', handleRoomError);
     };
-  }, [socket, isMcq, matchInfo.roomId, matchInfo.opponentUsername, matchInfo.eventId, isEventMatch, onMatchCompleted, userId, username, onLeave]);
+  }, [socket, isMcq, isDebug, matchInfo.roomId, matchInfo.opponentUsername, matchInfo.eventId, isEventMatch, onMatchCompleted, userId, username, onLeave, syncEditorCode]);
+
+  useEffect(() => {
+    if (!isDebug || matchResult) return;
+    const interval = setInterval(() => {
+      setDebugTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isDebug, matchResult]);
+
+  const hasRunCooldown = runCooldownSec > 0;
+
+  useEffect(() => {
+    if (!hasRunCooldown) return;
+    const interval = setInterval(() => {
+      setRunCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [hasRunCooldown]);
 
   useEffect(() => {
     if (waitTimer <= 0) return;
@@ -477,9 +611,16 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         if (data && !data.error && data.id && data.title) {
           setProblem(data);
           setExecResult(null);
+          runResultRef.current = null;
           setRunResult(null);
-          const starter = data.starterCodes?.[language] || data.starter_codes_json?.[language] || STARTERS[language] || "";
-          setCode(starter);
+          const effectiveLang = (isDebug && data.language) ? data.language : language;
+          if (isDebug && data.language && data.language !== language) {
+            setLanguage(data.language);
+          }
+          if (!isDebug || (!draftRestoredRef.current && !hasUserEditedRef.current)) {
+            const starter = data.starterCodes?.[effectiveLang] || data.starter_codes_json?.[effectiveLang] || STARTERS[effectiveLang] || "";
+            syncEditorCode(starter);
+          }
         }
       })
       .catch(() => { });
@@ -487,7 +628,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
     return () => {
       ignore = true;
     };
-  }, [problemId, isMcq, language]);
+  }, [problemId, isMcq, isDebug, language, syncEditorCode]);
 
   const handleForfeit = () => {
     if (socket && matchInfo.roomId) {
@@ -504,29 +645,50 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
     const newLang = e.target.value;
     setLanguage(newLang);
     const starter = problem?.starterCodes?.[newLang] || problem?.starter_codes_json?.[newLang] || STARTERS[newLang] || "";
-    setCode(starter);
+    syncEditorCode(starter);
   };
 
   const handleRunCode = () => {
-    if (running || !code) return;
+    const activeCode = monacoEditorRef.current?.getValue() ?? codeRef.current ?? code;
+    if (running || !activeCode || (isDebug && runCooldownSec > 0)) return;
     setRunning(true);
-    setRunResult(null);
+    if (!isDebug) {
+      runResultRef.current = null;
+      setRunResult(null);
+    }
     setExecResult(null);
-    socket?.emit("run_code", { code, language, stdin: customStdin });
+    setRoomNotice(null);
+    if (isDebug) {
+      socket?.emit("run_code", { roomId: matchInfo.roomId, code: activeCode });
+    } else {
+      socket?.emit("run_code", { code: activeCode, language, stdin: customStdin });
+    }
   };
 
   const handleSubmitCode = () => {
+    const activeCode = monacoEditorRef.current?.getValue() ?? codeRef.current ?? code;
     if (!socket || !problem || submitting) return;
     setSubmitting(true);
     setExecResult(null);
-    setRunResult(null);
-    socket.emit('submit_code', {
-      roomId: matchInfo.roomId,
-      userId,
-      problemId: problem.id,
-      code,
-      language,
-    });
+    if (!isDebug) {
+      runResultRef.current = null;
+      setRunResult(null);
+    }
+    setRoomNotice(null);
+    if (isDebug) {
+      socket.emit('submit_code', {
+        roomId: matchInfo.roomId,
+        code: activeCode,
+      });
+    } else {
+      socket.emit('submit_code', {
+        roomId: matchInfo.roomId,
+        userId,
+        problemId: problem.id,
+        code: activeCode,
+        language,
+      });
+    }
   };
 
   const handleDecision = (choice: 'skip' | 'stay') => {
@@ -574,10 +736,48 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
 
   const activeProblem = problem;
   const effectiveDecTimer = waitingDecision ? decTimer : 0;
+  const debugFilename = activeProblem?.debugConfig?.filename || `debug.${language}`;
+  const debugTotalCases = activeProblem?.totalTestCount || myPlayerCode?.bestPassedTotal || 8;
+  const myBestPassed = myPlayerCode?.bestPassed ?? 0;
+  const oppBestPassed = oppPlayerCode?.bestPassed ?? 0;
 
   if (matchResult) {
     const won = matchResult.winnerId === userId;
     const draw = !matchResult.winnerId;
+    const myXpAwarded = matchResult.xpUpdates?.[userId]?.awarded;
+    const reasonText = isDebug
+      ? draw
+        ? matchResult.reason === 'abandoned'
+          ? 'Both players disconnected. Match closed with no rating change.'
+          : 'Time expired with tied progress.'
+        : won
+          ? matchResult.reason === 'solved'
+            ? 'All tests passed.'
+            : matchResult.reason === 'opponent_eliminated'
+              ? `${matchInfo.opponentUsername} ran out of lives.`
+              : matchResult.reason === 'opponent_disconnect' || matchResult.reason === 'opponent_forfeit'
+                ? `${matchInfo.opponentUsername} left the match.`
+                : 'Higher test score before time expired.'
+          : matchResult.reason === 'opponent_disconnect' || matchResult.reason === 'opponent_forfeit'
+            ? 'You forfeited the match.'
+            : matchResult.reason === 'opponent_eliminated'
+              ? 'Out of lives.'
+              : `${matchInfo.opponentUsername} finished first.`
+      : draw
+        ? isEventMatch
+          ? "Both fighters competed hard. Event points have been recorded."
+          : "Both fighters competed hard. The battle ends in a draw."
+        : won
+          ? matchResult.reason === 'opponent_disconnect' || matchResult.reason === 'opponent_forfeit'
+            ? isEventMatch
+              ? `${matchInfo.opponentUsername} disconnected. You won by forfeit (+100 event pts)!`
+              : `${matchInfo.opponentUsername} disconnected. You won by forfeit (+100 pts)!`
+            : isEventMatch
+              ? "You defeated your opponent! Event points recorded."
+              : "You defeated your opponent! Your ELO has been updated."
+          : matchResult.reason === 'opponent_disconnect' || matchResult.reason === 'opponent_forfeit'
+            ? "You left the match and forfeited."
+            : `${matchInfo.opponentUsername} won this battle. Keep practicing!`;
     return (
       <div className="fixed inset-0 z-[9999] bg-[#050508] text-text-primary flex flex-col font-fira overflow-hidden items-center justify-center p-4">
         <div className={cn(
@@ -591,9 +791,22 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             draw ? "from-transparent via-amber-400 to-transparent" : won ? "from-transparent via-emerald-400 to-transparent" : "from-transparent via-rose-500 to-transparent"
           )} />
 
-          <div className="text-7xl mb-4 animate-[bounce_1s_infinite]">
-            {draw ? "🤝" : won ? "🏆" : "💀"}
-          </div>
+          {isDebug ? (
+            <div className={cn(
+              "w-14 h-14 rounded-2xl border flex items-center justify-center mb-4",
+              draw
+                ? "bg-white/5 border-white/15 text-zinc-300"
+                : won
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                  : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+            )}>
+              {draw ? <Minus className="size-7" /> : won ? <Trophy className="size-7" /> : <XCircle className="size-7" />}
+            </div>
+          ) : (
+            <div className="text-7xl mb-4 animate-[bounce_1s_infinite]">
+              {draw ? "🤝" : won ? "🏆" : "💀"}
+            </div>
+          )}
 
           <h2
             className={cn(
@@ -605,21 +818,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           </h2>
 
           <p className="text-sm text-text-muted mb-6 leading-relaxed max-w-xs">
-            {draw
-              ? isEventMatch
-                ? "Both fighters competed hard. Event points have been recorded."
-                : "Both fighters competed hard. The battle ends in a draw."
-              : won
-                ? matchResult.reason === 'opponent_disconnect' || matchResult.reason === 'opponent_forfeit'
-                  ? isEventMatch
-                    ? `${matchInfo.opponentUsername} disconnected. You won by forfeit (+100 event pts)!`
-                    : `${matchInfo.opponentUsername} disconnected. You won by forfeit (+100 pts)!`
-                  : isEventMatch
-                    ? "You defeated your opponent! Event points recorded."
-                    : "You defeated your opponent! Your ELO has been updated."
-                : matchResult.reason === 'opponent_disconnect' || matchResult.reason === 'opponent_forfeit'
-                  ? "You left the match and forfeited."
-                  : `${matchInfo.opponentUsername} won this battle. Keep practicing!`}
+            {reasonText}
           </p>
 
           <div className="flex flex-col gap-3 w-full mb-6">
@@ -647,34 +846,65 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             )}
 
             <div className="flex gap-3 w-full justify-center">
-              <div className="flex-1 bg-white/[0.05] border border-white/10 p-3 rounded-2xl backdrop-blur-md shadow-inner text-center">
-                <div className="text-xl md:text-2xl font-black text-amber-400">
-                  {isMcq ? (myPlayerMcq?.points ?? (won ? 100 : 0)) : (myPlayerCode?.points || 0)}
-                </div>
-                <div className="text-[10px] text-text-muted mt-1 uppercase tracking-widest font-bold">
-                  Points
-                </div>
-              </div>
-
-              {isMcq && (
+              {isDebug ? (
+                <>
+                  <div className="flex-1 bg-white/[0.04] border border-white/10 p-3 rounded-xl text-center">
+                    <div className="text-xl font-bold font-mono text-white">
+                      +{myXpAwarded ?? 0}
+                    </div>
+                    <div className="text-[10px] text-zinc-400 mt-1 uppercase tracking-wider font-semibold">
+                      XP
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-white/[0.04] border border-white/10 p-3 rounded-xl text-center">
+                    <div className="text-xl font-bold font-mono text-white">
+                      {myBestPassed}/{debugTotalCases}
+                    </div>
+                    <div className="text-[10px] text-zinc-400 mt-1 uppercase tracking-wider font-semibold">
+                      Tests
+                    </div>
+                  </div>
+                  <div className="flex-1 bg-white/[0.04] border border-white/10 p-3 rounded-xl text-center">
+                    <div className="text-xl font-bold font-mono text-white">
+                      {myPlayerCode?.lives ?? 0}/5
+                    </div>
+                    <div className="text-[10px] text-zinc-400 mt-1 uppercase tracking-wider font-semibold">
+                      Lives
+                    </div>
+                  </div>
+                </>
+              ) : (
                 <>
                   <div className="flex-1 bg-white/[0.05] border border-white/10 p-3 rounded-2xl backdrop-blur-md shadow-inner text-center">
-                    <div className="text-2xl md:text-3xl font-black text-purple-400">
-                      {myPlayerMcq?.score ?? 0}/5
+                    <div className="text-xl md:text-2xl font-black text-amber-400">
+                      {isMcq ? (myPlayerMcq?.points ?? (won ? 100 : 0)) : (myPlayerCode?.points || 0)}
                     </div>
                     <div className="text-[10px] text-text-muted mt-1 uppercase tracking-widest font-bold">
-                      Correct
+                      Points
                     </div>
                   </div>
 
-                  <div className="flex-1 bg-white/[0.05] border border-white/10 p-3 rounded-2xl backdrop-blur-md shadow-inner text-center">
-                    <div className="text-2xl md:text-3xl font-black text-cyan-400">
-                      {typeof myPlayerMcq?.totalTimeTaken === 'number' ? `${Number(myPlayerMcq.totalTimeTaken).toFixed(2)}s` : '—'}
-                    </div>
-                    <div className="text-[10px] text-text-muted mt-1 uppercase tracking-widest font-bold">
-                      Total Time
-                    </div>
-                  </div>
+                  {isMcq && (
+                    <>
+                      <div className="flex-1 bg-white/[0.05] border border-white/10 p-3 rounded-2xl backdrop-blur-md shadow-inner text-center">
+                        <div className="text-2xl md:text-3xl font-black text-purple-400">
+                          {myPlayerMcq?.score ?? 0}/5
+                        </div>
+                        <div className="text-[10px] text-text-muted mt-1 uppercase tracking-widest font-bold">
+                          Correct
+                        </div>
+                      </div>
+
+                      <div className="flex-1 bg-white/[0.05] border border-white/10 p-3 rounded-2xl backdrop-blur-md shadow-inner text-center">
+                        <div className="text-2xl md:text-3xl font-black text-cyan-400">
+                          {typeof myPlayerMcq?.totalTimeTaken === 'number' ? `${Number(myPlayerMcq.totalTimeTaken).toFixed(2)}s` : '—'}
+                        </div>
+                        <div className="text-[10px] text-text-muted mt-1 uppercase tracking-widest font-bold">
+                          Total Time
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -707,11 +937,25 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           <div className="flex items-center gap-3">
             <span className="px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-purple-500/10 backdrop-blur-md text-purple-200 border border-purple-400/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2),0_4px_16px_rgba(168,85,247,0.15)] flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
-              {isMcq ? `ROUND ${mcqState?.currentRound ?? 1} / 5` : `STAGE ${myStage} / 6`}
+              {isMcq ? `ROUND ${mcqState?.currentRound ?? 1} / 5` : isDebug ? `DEBUG · ${language.toUpperCase()}` : `STAGE ${myStage} / 6`}
             </span>
-            <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-white/5 border border-white/10 text-white/70">
-              ⏱ {Math.floor(matchElapsedSeconds / 60).toString().padStart(2, "0")}:{(matchElapsedSeconds % 60).toString().padStart(2, "0")}
-            </span>
+            {isDebug ? (
+              <span className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-mono font-bold border whitespace-nowrap",
+                debugTimeLeft <= 60
+                  ? "bg-rose-500/15 border-rose-500/40 text-rose-300"
+                  : debugTimeLeft <= 120
+                    ? "bg-amber-500/15 border-amber-400/40 text-amber-300"
+                    : "bg-white/5 border-white/10 text-zinc-200"
+              )}>
+                <Clock className="size-3.5 text-zinc-400" />
+                {Math.floor(debugTimeLeft / 60).toString().padStart(2, "0")}:{(debugTimeLeft % 60).toString().padStart(2, "0")}
+              </span>
+            ) : (
+              <span className="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-mono font-bold bg-white/5 border border-white/10 text-white/70 whitespace-nowrap">
+                ⏱ {Math.floor(matchElapsedSeconds / 60).toString().padStart(2, "0")}:{(matchElapsedSeconds % 60).toString().padStart(2, "0")}
+              </span>
+            )}
             {isEventMatch && (
               <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#8D37D6]/20 border border-[#8D37D6]/40 text-purple-300 shadow-[0_0_10px_rgba(141,55,214,0.3)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#E873C3] animate-pulse" />
@@ -724,11 +968,11 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             <span className="font-display text-xl md:text-3xl text-white uppercase tracking-[0.08em]">
               {isEventMatch ? (
                 <>
-                  EVENT <span style={{ background: 'linear-gradient(135deg, #E873C3 0%, #D95FD1 35%, #C453D6 65%, #8D37D6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{isMcq ? 'MCQ SPEED' : 'CODE ARENA'}</span> BATTLE
+                  EVENT <span style={{ background: 'linear-gradient(135deg, #E873C3 0%, #D95FD1 35%, #C453D6 65%, #8D37D6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{isMcq ? 'MCQ SPEED' : isDebug ? 'DEBUG ARENA' : 'CODE ARENA'}</span> BATTLE
                 </>
               ) : (
                 <>
-                  {isMcq ? 'MCQ' : '1V1'} <span style={{ background: 'linear-gradient(135deg, #E873C3 0%, #D95FD1 35%, #C453D6 65%, #8D37D6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{isMcq ? 'SPEED' : 'ARENA'}</span> BATTLE
+                  {isMcq ? 'MCQ' : isDebug ? '1V1' : '1V1'} <span style={{ background: 'linear-gradient(135deg, #E873C3 0%, #D95FD1 35%, #C453D6 65%, #8D37D6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{isMcq ? 'SPEED' : isDebug ? 'DEBUG' : 'ARENA'}</span> BATTLE
                 </>
               )}
             </span>
@@ -1094,23 +1338,38 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
               className="arena-left flex flex-col min-w-0"
               style={{ width: `${leftWidth}%` }}
             >
-              <div className="arena-problem-panel flex-1 bg-[#0d0a14] border border-white/5 rounded-xl p-8 relative overflow-y-auto mb-4 flex flex-col">
-                <div className="flex items-center justify-between mb-8">
+              <div className="arena-problem-panel flex-1 min-h-0 bg-[#0d0a14] border border-white/5 rounded-xl p-4 md:p-8 relative overflow-y-auto mb-2 md:mb-4 flex flex-col">
+                <div className="flex items-center justify-between mb-4 md:mb-6 gap-2 flex-wrap">
                   <span className="text-[#A78BFA] font-bold tracking-widest uppercase text-sm">
-                    Exercise
+                    {isDebug ? "Problem" : "Exercise"}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-text-muted font-medium">
-                      Stage {myStage} of 6
-                    </span>
+                    {isDebug ? (
+                      <>
+                        <span className="px-2.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-zinc-200 font-mono text-xs font-medium">
+                          {debugFilename}
+                        </span>
+                        {activeProblem?.debugConfig && (
+                          <span className="text-xs font-mono text-zinc-400 px-2 py-0.5 rounded-md bg-white/[0.03] border border-white/10">
+                            {activeProblem.debugConfig.bugCount} bugs
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-xs text-text-muted font-medium">
+                        Stage {myStage} of 6
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <h2 className="text-[36px] leading-none font-black font-lato text-white tracking-wide uppercase mb-4 drop-shadow-md">
-                  {String(myStage).padStart(2, "0")}. {activeProblem?.title || `Stage ${myStage}`}
+                <h2 className="text-2xl md:text-[32px] leading-tight font-black font-lato text-white tracking-wide uppercase mb-4 drop-shadow-md break-words">
+                  {isDebug
+                    ? (activeProblem?.title || "Loading debug file...")
+                    : `${String(myStage).padStart(2, "0")}. ${activeProblem?.title || `Stage ${myStage}`}`}
                 </h2>
 
-                <div className="mb-6 flex items-center">
+                <div className="mb-5 flex items-center">
                   <h3
                     className={`text-xl font-bold ${activeProblem?.difficulty === "EASY"
                       ? "text-[#3DCB7F]"
@@ -1121,14 +1380,38 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                   >
                     # {activeProblem?.difficulty || "MEDIUM"}
                   </h3>
-                  <span className="ml-3 text-xl">👾</span>
+                  {!isDebug && <span className="ml-3 text-xl">👾</span>}
                 </div>
 
-                <div className="text-zinc-200 leading-relaxed text-[15px] space-y-4 mb-8 font-fira-sans">
+                <div className="text-zinc-200 leading-relaxed text-[15px] space-y-4 mb-6 font-fira-sans">
                   <div style={{ whiteSpace: "pre-wrap" }}>
                     {activeProblem?.description || "Loading problem details..."}
                   </div>
                 </div>
+
+                {isDebug && activeProblem?.debugConfig?.symptoms && activeProblem.debugConfig.symptoms.length > 0 && (
+                  <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    <div className="text-[11px] font-mono font-semibold uppercase tracking-widest text-zinc-400 mb-2">
+                      Symptoms
+                    </div>
+                    <ul className="space-y-1.5 text-xs text-zinc-300 list-disc pl-4">
+                      {activeProblem.debugConfig.symptoms.map((sym, idx) => (
+                        <li key={idx}>{sym}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {isDebug && activeProblem?.debugConfig?.errorLog && (
+                  <div className="mb-5 rounded-xl border border-white/10 bg-black/60 p-4">
+                    <div className="text-[11px] font-mono font-semibold uppercase tracking-widest text-zinc-400 mb-2">
+                      Failure Log
+                    </div>
+                    <pre className="text-[11px] font-mono text-rose-200/80 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
+                      {activeProblem.debugConfig.errorLog}
+                    </pre>
+                  </div>
+                )}
 
                 <div className="space-y-4 relative z-10 mt-auto">
                   {activeProblem?.testCases
@@ -1140,7 +1423,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                       >
                         <div className="arena-example-label text-[11px] font-bold text-[#A78BFA] mb-2 uppercase tracking-widest flex items-center gap-2">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#A78BFA]" />
-                          Example {i + 1}
+                          {isDebug ? `Case ${i + 1}` : `Example ${i + 1}`}
                         </div>
                         <div className="arena-example-row font-mono text-xs mb-1 flex gap-3 items-start">
                           <span className="arena-example-key text-text-muted select-none mt-0.5">
@@ -1152,7 +1435,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                         </div>
                         <div className="arena-example-row font-mono text-xs flex gap-3 items-start">
                           <span className="arena-example-key text-text-muted select-none mt-0.5">
-                            Output:
+                            Expected:
                           </span>
                           <code className="arena-example-val text-[#3DCB7F] bg-[#3DCB7F]/10 border border-[#3DCB7F]/20 px-2 py-0.5 rounded break-all">
                             {tc.expected}
@@ -1186,19 +1469,35 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                     </span>
                     <div className="arena-player-meta flex items-center gap-3">
                       <span className="arena-player-stage bg-white/10 px-2 py-0.5 rounded text-[10px] font-bold text-white uppercase tracking-widest">
-                        Stage {myStage}
+                        {isDebug ? `${myBestPassed}/${debugTotalCases}` : `Stage ${myStage}`}
                       </span>
-                      <span className="arena-player-hearts">{hearts(myPlayerCode?.lives ?? 5)}</span>
-                      <span className="arena-player-pts text-[#F5C842] font-black text-sm">
-                        🌟 {myPlayerCode?.points ?? 0} XP
+                      <span className="arena-player-hearts">
+                        {isDebug
+                          ? Array.from({ length: 5 }, (_, idx) => (
+                              <Heart
+                                key={idx}
+                                className={cn(
+                                  "size-3",
+                                  idx < (myPlayerCode?.lives ?? 5)
+                                    ? "fill-rose-500 text-rose-500"
+                                    : "text-white/15"
+                                )}
+                              />
+                            ))
+                          : hearts(myPlayerCode?.lives ?? 5)}
                       </span>
+                      {!isDebug && (
+                        <span className="arena-player-pts text-[#F5C842] font-black text-sm">
+                          🌟 {myPlayerCode?.points ?? 0} XP
+                        </span>
+                      )}
                       <span
                         className={`arena-player-status ${(myPlayerCode?.status || 'CODING')
                           .toLowerCase()
                           .replace("_", "-")} text-[10px] font-bold tracking-widest uppercase ml-auto`}
                       >
                         {myPlayerCode?.status === "CODING"
-                          ? "CODING"
+                          ? (isDebug ? "ACTIVE" : "CODING")
                           : myPlayerCode?.status === "DONE"
                             ? "DONE"
                             : myPlayerCode?.status === "STAYING"
@@ -1207,7 +1506,9 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                                 ? "DECIDING"
                                 : myPlayerCode?.status === "ELIMINATED"
                                   ? "ELIMINATED"
-                                  : myPlayerCode?.status || "CODING"}
+                                  : isDebug && !myPlayerCode?.status
+                                    ? "ACTIVE"
+                                    : myPlayerCode?.status || "CODING"}
                       </span>
                     </div>
                   </div>
@@ -1230,19 +1531,35 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                     </span>
                     <div className="arena-player-meta flex items-center gap-3">
                       <span className="arena-player-stage bg-white/10 px-2 py-0.5 rounded text-[10px] font-bold text-white uppercase tracking-widest">
-                        Stage {oppPlayerCode?.currentStage ?? 1}
+                        {isDebug ? `${oppBestPassed}/${debugTotalCases}` : `Stage ${oppPlayerCode?.currentStage ?? 1}`}
                       </span>
-                      <span className="arena-player-hearts">{hearts(oppPlayerCode?.lives ?? 5)}</span>
-                      <span className="arena-player-pts text-[#F5C842] font-black text-sm">
-                        🌟 {oppPlayerCode?.points ?? 0} XP
+                      <span className="arena-player-hearts">
+                        {isDebug
+                          ? Array.from({ length: 5 }, (_, idx) => (
+                              <Heart
+                                key={idx}
+                                className={cn(
+                                  "size-3",
+                                  idx < (oppPlayerCode?.lives ?? 5)
+                                    ? "fill-rose-500 text-rose-500"
+                                    : "text-white/15"
+                                )}
+                              />
+                            ))
+                          : hearts(oppPlayerCode?.lives ?? 5)}
                       </span>
+                      {!isDebug && (
+                        <span className="arena-player-pts text-[#F5C842] font-black text-sm">
+                          🌟 {oppPlayerCode?.points ?? 0} XP
+                        </span>
+                      )}
                       <span
                         className={`arena-player-status ${(oppPlayerCode?.status || 'CODING')
                           .toLowerCase()
                           .replace("_", "-")} text-[10px] font-bold tracking-widest uppercase ml-auto`}
                       >
                         {oppPlayerCode?.status === "CODING"
-                          ? "CODING"
+                          ? (isDebug ? "ACTIVE" : "CODING")
                           : oppPlayerCode?.status === "DONE"
                             ? "DONE"
                             : oppPlayerCode?.status === "STAYING"
@@ -1251,7 +1568,9 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                                 ? "DECIDING"
                                 : oppPlayerCode?.status === "ELIMINATED"
                                   ? "ELIMINATED"
-                                  : oppPlayerCode?.status || "CODING"}
+                                  : isDebug && !oppPlayerCode?.status
+                                    ? "ACTIVE"
+                                    : oppPlayerCode?.status || "CODING"}
                       </span>
                     </div>
                   </div>
@@ -1272,17 +1591,27 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             >
               <div className="arena-editor-toolbar">
                 <div className="arena-editor-toolbar-left">
-                  <span className="arena-editor-icon">📝</span>
-                  <span className="arena-editor-label">Editor</span>
-                  <select
-                    className="arena-lang-select"
-                    value={language}
-                    onChange={handleLangChange}
-                  >
-                    <option value="python">Python 3</option>
-                    <option value="java">Java</option>
-                    <option value="cpp">C++</option>
-                  </select>
+                  {isDebug ? (
+                    <FileCode2 className="size-3.5 text-zinc-400" />
+                  ) : (
+                    <span className="arena-editor-icon">📝</span>
+                  )}
+                  <span className="arena-editor-label">{isDebug ? debugFilename : "Editor"}</span>
+                  {isDebug ? (
+                    <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[11px] font-mono text-zinc-300 font-medium">
+                      {DEBUG_LANG_LABELS[language] || language}
+                    </span>
+                  ) : (
+                    <select
+                      className="arena-lang-select"
+                      value={language}
+                      onChange={handleLangChange}
+                    >
+                      <option value="python">Python 3</option>
+                      <option value="java">Java</option>
+                      <option value="cpp">C++</option>
+                    </select>
+                  )}
                 </div>
                 <span className="arena-char-count">{code.length} chars</span>
               </div>
@@ -1290,7 +1619,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
               <div className="flex-1 w-full min-h-[200px] overflow-hidden py-2 bg-black">
                 <Editor
                   height="100%"
-                  language={language}
+                  language={MONACO_LANG_MAP[language] || language}
                   theme="pure-black"
                   beforeMount={(monaco: Monaco) => {
                     monaco.editor.defineTheme('pure-black', {
@@ -1304,20 +1633,36 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                       },
                     });
                   }}
-                  onMount={(_editor: unknown, monaco: Monaco) => {
+                  onMount={(editor: { getValue: () => string; setValue: (v: string) => void }, monaco: Monaco) => {
+                    monacoEditorRef.current = editor;
                     monaco.editor.setTheme('pure-black');
+                    if (editor.getValue() !== codeRef.current) {
+                      isProgrammaticEditRef.current = true;
+                      try {
+                        editor.setValue(codeRef.current);
+                      } finally {
+                        isProgrammaticEditRef.current = false;
+                      }
+                    }
                   }}
-                  value={code}
-                  onChange={(val: string | undefined) => setCode(val || '')}
+                  defaultValue={code}
+                  onChange={(val: string | undefined) => {
+                    if (!isProgrammaticEditRef.current) {
+                      hasUserEditedRef.current = true;
+                    }
+                    const nextVal = val || '';
+                    codeRef.current = nextVal;
+                    setCode(nextVal);
+                  }}
                   options={{
                     minimap: { enabled: false },
                     fontSize: 14,
                     wordWrap: "on",
                     scrollBeyondLastLine: false,
-                    autoClosingBrackets: 'always',
-                    autoClosingQuotes: 'always',
+                    autoClosingBrackets: 'languageDefined',
+                    autoClosingQuotes: 'languageDefined',
                     autoIndent: 'full',
-                    formatOnType: true,
+                    formatOnType: false,
                     tabSize: 4,
                     insertSpaces: true,
                   }}
@@ -1326,7 +1671,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
 
               <div className="arena-actions-bar">
                 <div className="arena-actions-left">
-                  {inDecision && (
+                  {!isDebug && inDecision && (
                     <>
                       <button
                         className="arena-btn-skip"
@@ -1342,65 +1687,83 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                       </button>
                     </>
                   )}
-                  {isBoss && (myPlayerCode?.points || 0) >= 100 && (
+                  {!isDebug && isBoss && (myPlayerCode?.points || 0) >= 100 && (
                     <button className="arena-btn-redeem" onClick={handleRedeem}>
                       ❤️ Redeem Life (100pt)
                     </button>
                   )}
+                  {isDebug && roomNotice && (
+                    <span className="text-xs font-mono text-amber-300">{roomNotice}</span>
+                  )}
                 </div>
                 <div className="arena-actions-right">
-                  {!inDecision && (
+                  {(isDebug || !inDecision) && (
                     <>
                       <button
                         className="arena-btn-run"
                         onClick={handleRunCode}
-                        disabled={running || isElim}
+                        disabled={running || isElim || (isDebug && runCooldownSec > 0)}
                       >
-                        {running ? "⏳ Running..." : "▶ Run"}
+                        {isDebug ? (
+                          running ? (
+                            "Running..."
+                          ) : runCooldownSec > 0 ? (
+                            `Wait ${runCooldownSec}s`
+                          ) : (
+                            <>
+                              <Play className="size-3.5" />
+                              Run
+                            </>
+                          )
+                        ) : running ? (
+                          "⏳ Running..."
+                        ) : (
+                          "▶ Run"
+                        )}
                       </button>
                       <button
                         className="arena-btn-submit"
                         onClick={handleSubmitCode}
                         disabled={submitting || isWaiting || isElim}
                       >
-                        {submitting ? "⏳ Judging..." : "⚡ Submit"}
+                        {isDebug
+                          ? (submitting ? "Judging..." : "Submit")
+                          : (submitting ? "⏳ Judging..." : "⚡ Submit")}
                       </button>
                     </>
                   )}
                 </div>
               </div>
 
-              <div className="arena-stdin-section">
-                <div
-                  className="arena-stdin-toggle cursor-pointer"
-                  onClick={() => setShowStdin(!showStdin)}
-                >
-                  <span>{showStdin ? "▲" : "▼"} Custom Input</span>
+              {!isDebug && (
+                <div className="arena-stdin-section">
+                  <div
+                    className="arena-stdin-toggle cursor-pointer"
+                    onClick={() => setShowStdin(!showStdin)}
+                  >
+                    <span>{showStdin ? "▲" : "▼"} Custom Input</span>
+                  </div>
+                  {showStdin && (
+                    <textarea
+                      className="arena-stdin-input"
+                      placeholder="Enter custom input to pass to stdin..."
+                      value={customStdin}
+                      onChange={(e) => setCustomStdin(e.target.value)}
+                      spellCheck={false}
+                    />
+                  )}
                 </div>
-                {showStdin && (
-                  <textarea
-                    className="arena-stdin-input"
-                    placeholder="Enter custom input to pass to stdin..."
-                    value={customStdin}
-                    onChange={(e) => setCustomStdin(e.target.value)}
-                    spellCheck={false}
-                  />
-                )}
-              </div>
+              )}
 
               <div className="arena-output-section">
                 <div className="arena-output-header">
-                  <span className="arena-output-label">Terminal</span>
+                  <span className="arena-output-label">{isDebug ? "Output" : "Terminal"}</span>
                   {runResult && !execResult && (
                     <span
-                      className={`arena-output-status ${runResult.timedOut || runResult.stderr ? "error" : "success"
+                      className={`arena-output-status ${runResult.timedOut || runResult.cooldown || runResult.compileError || runResult.status === "ERROR" || runResult.status === "RUNTIME_ERROR" || runResult.status === "WRONG_ANSWER" || (!isDebug && runResult.stderr) ? "error" : "success"
                         }`}
                     >
-                      {runResult.timedOut
-                        ? "⏱ TLE"
-                        : runResult.stderr
-                          ? "❌ Error"
-                          : "✓ Success"}
+                      {formatRunStatusBadge(runResult, isDebug, runCooldownSec)}
                     </span>
                   )}
                   {execResult && (
@@ -1408,9 +1771,15 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                       className={`arena-output-status ${execResult.status === "ACCEPTED" ? "success" : "error"
                         }`}
                     >
-                      {execResult.status === "ACCEPTED"
-                        ? `✅ ACCEPTED ${execResult.passedCount}/${execResult.totalCount}`
-                        : `❌ ${(execResult.status || "FAILED").replace(/_/g, " ")} ${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}`}
+                      {isDebug
+                        ? (execResult.status === "ACCEPTED"
+                          ? `Accepted ${execResult.passedCount}/${execResult.totalCount}${execResult.cached ? " (cached)" : ""}`
+                          : (execResult.status === "ERROR" || execResult.status === "RUNNER_ERROR") && (execResult.totalCount ?? 0) === 0
+                            ? "Notice"
+                            : `${(execResult.status || "FAILED").replace(/_/g, " ")} ${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}`)
+                        : (execResult.status === "ACCEPTED"
+                          ? `✅ ACCEPTED ${execResult.passedCount}/${execResult.totalCount}${execResult.cached ? " (cached)" : ""}`
+                          : `❌ ${(execResult.status || "FAILED").replace(/_/g, " ")} ${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}`)}
                     </span>
                   )}
                 </div>
@@ -1420,13 +1789,48 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                       ? "success"
                       : "error"
                     : runResult
-                      ? runResult.timedOut || runResult.stderr
+                      ? runResult.timedOut || runResult.cooldown || runResult.compileError || (runResult.status && runResult.status !== "ACCEPTED") || runResult.stderr
                         ? "warn"
                         : "success"
                       : ""
                     }`}
                 >
-                  {execResult
+                  {isDebug ? (
+                    execResult ? (
+                      ((execResult.status === "ERROR" || execResult.status === "RUNNER_ERROR") && (execResult.totalCount ?? 0) === 0
+                        ? `${execResult.error || "Submission rejected."} (${execResult.livesRemaining ?? myPlayerCode?.lives ?? 0} lives left)`
+                        : `${execResult.status === "ACCEPTED" ? `All ${execResult.passedCount}/${execResult.totalCount} passed` : `${(execResult.status || "FAILED").replace(/_/g, " ")} (${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}) · ${execResult.livesRemaining ?? myPlayerCode?.lives ?? 0} lives left`}` +
+                          (execResult.execTimeMs ? ` · ${execResult.execTimeMs}ms` : "") +
+                          (execResult.error ? `\nError: ${execResult.error}` : "")) +
+                      (execResult.compileError ? `\n\nCompile Error:\n${execResult.compileError}` : "") +
+                      (execResult.testCases?.length
+                        ? "\n\n" +
+                          execResult.testCases
+                            .filter((tc) => tc.isPublic)
+                            .map((tc, i) => `  ${tc.passed ? "PASS" : "FAIL"}  ${tc.name || `Case ${i + 1}`}${tc.error ? ` — ${tc.error}` : tc.actual ? ` (got: ${tc.actual})` : ""}`)
+                            .join("\n")
+                        : "") +
+                      (execResult.stdout ? `\n\nStdout:\n${execResult.stdout}` : "") +
+                      (!execResult.compileError && execResult.stderr ? `\n\nStderr:\n${execResult.stderr}` : "")
+                    ) : runResult ? (
+                      runResult.cooldown && !(runResult.testCases && runResult.testCases.length > 0)
+                        ? (runResult.stderr || "Cooldown active.")
+                        : runResult.timedOut
+                          ? `Time Limit Exceeded (${runResult.execTimeMs ?? 4000}ms)`
+                          : `${(runResult.status || "RUN").replace(/_/g, " ")} · ${runResult.passedCount ?? 0}/${runResult.totalCount ?? 3} passed` +
+                            (runResult.execTimeMs ? ` · ${runResult.execTimeMs}ms` : "") +
+                            (runResult.compileError ? `\n\nCompile Error:\n${runResult.compileError}` : "") +
+                            (runResult.testCases?.length
+                              ? "\n\n" +
+                                runResult.testCases
+                                  .filter((tc) => tc.isPublic)
+                                  .map((tc, i) => `  ${tc.passed ? "PASS" : "FAIL"}  ${tc.name || `Case ${i + 1}`}${tc.error ? ` — ${tc.error}` : tc.actual ? ` (got: ${tc.actual})` : ""}`)
+                                  .join("\n")
+                              : "") +
+                            (runResult.stdout ? `\n\nStdout:\n${runResult.stdout}` : "") +
+                            (!runResult.compileError && runResult.stderr ? `\n\nStderr:\n${runResult.stderr}` : "")
+                    ) : "Run tests to check output before submitting."
+                  ) : execResult
                     ? execResult.status === "ACCEPTED"
                       ? `All ${execResult.passedCount} test cases passed! +${execResult.pointsAwarded ?? 0} points\n` +
                       (execResult.testCases
@@ -1462,20 +1866,28 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           <div className="relative z-50 w-full h-14 bg-[#080312]/95 border-t border-purple-900/40 backdrop-blur-xl px-6 flex items-center justify-between shrink-0 shadow-[0_-4px_25px_rgba(0,0,0,0.8)]">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-xs font-mono font-bold text-purple-300/80">
-                <span className="tracking-widest">STREAK</span>
-                <span className="text-purple-400 font-black">· {myPlayerCode?.currentStage ? Math.max(0, myPlayerCode.currentStage - 1) : 0}</span>
+                {isDebug ? (
+                  <span className="text-zinc-300 font-medium">{debugFilename}</span>
+                ) : (
+                  <>
+                    <span className="tracking-widest">STREAK</span>
+                    <span className="text-purple-400 font-black">
+                      · {myPlayerCode?.currentStage ? Math.max(0, myPlayerCode.currentStage - 1) : 0}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="font-mono font-bold text-white text-xs tracking-wider">
-                {activeProblem?.title || `Stage ${myStage}`}
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <span className="hidden sm:inline font-mono font-bold text-white text-xs tracking-wider truncate">
+                {activeProblem?.title || (isDebug ? "Debug Battle" : `Stage ${myStage}`)}
               </span>
-              <span className="px-3 py-1 rounded-full bg-purple-950/90 text-purple-300 border border-purple-500/40 text-xs font-mono font-bold tracking-wider shadow-[0_0_10px_rgba(168,85,247,0.2)]">
-                STAGE {myStage} / 6
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/5 text-zinc-200 border border-white/10 text-[11px] sm:text-xs font-mono font-semibold tracking-wider whitespace-nowrap">
+                {isDebug ? `${myBestPassed}/${debugTotalCases} passed` : `STAGE ${myStage} / 6`}
               </span>
-              <span className="px-3 py-1 rounded-full bg-pink-950/80 text-pink-300 border border-pink-500/40 text-xs font-mono font-bold tracking-wider">
-                {myPlayerCode?.lives ?? 5} LIVES
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/5 text-zinc-200 border border-white/10 text-[11px] sm:text-xs font-mono font-semibold tracking-wider whitespace-nowrap">
+                {myPlayerCode?.lives ?? 5} {isDebug ? "lives" : "LIVES"}
               </span>
             </div>
           </div>

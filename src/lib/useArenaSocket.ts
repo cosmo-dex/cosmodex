@@ -3,6 +3,8 @@ import { createArenaSocket, ArenaSocket } from "./arenaWsClient";
 
 interface QueueData {
   size: number;
+  mode?: string;
+  language?: string;
 }
 
 interface MatchFoundData {
@@ -10,6 +12,7 @@ interface MatchFoundData {
   opponentId: string;
   opponentUsername: string;
   mode: string;
+  language?: string;
 }
 
 interface SubmissionResultData {
@@ -18,22 +21,48 @@ interface SubmissionResultData {
   totalCount: number;
   pointsAwarded: number;
   livesRemaining: number;
+  compileError?: string;
+  execTimeMs?: number;
+  cached?: boolean;
+  error?: string;
   testCases?: {
-    input: string;
-    expected: string;
-    actual: string;
+    index?: number;
+    name?: string;
+    input?: string;
+    expected?: string;
+    actual?: string;
+    error?: string;
     passed: boolean;
     isPublic: boolean;
   }[];
 }
 
 interface RunResultData {
+  status?: string;
+  passedCount?: number;
+  totalCount?: number;
   stdout: string;
   stderr: string;
+  compileError?: string;
   timedOut: boolean;
+  execTimeMs?: number;
+  cached?: boolean;
+  cooldown?: boolean;
+  retryAfterSec?: number;
+  testCases?: {
+    index?: number;
+    name?: string;
+    passed: boolean;
+    isPublic: boolean;
+    actual?: string;
+    error?: string;
+  }[];
 }
 
 interface GameStateData {
+  roomId?: string;
+  mode?: string;
+  language?: string;
   currentStage: number;
   stageTimeRemaining: number;
   problems: string[];
@@ -47,6 +76,12 @@ interface GameStateData {
       lives: number;
       points: number;
       submissionsCount: number;
+      bestPassed?: number;
+      bestPassedTotal?: number;
+      fixesCount?: number;
+      baselinePassed?: number;
+      solved?: boolean;
+      solvedElapsedSec?: number;
       stageTimeRemaining?: number;
       currentDraft?: string;
     }
@@ -83,7 +118,10 @@ export function useArenaSocket(token: string | null) {
   useEffect(() => {
     if (!token) return;
 
-    const BACKEND_URL = "wss://battle-arena-golang-316713590727.us-central1.run.app";
+    const BACKEND_URL =
+      process.env.NEXT_PUBLIC_BATTLE_ARENA_WS_URL ||
+      process.env.NEXT_PUBLIC_BATTLE_ARENA_URL ||
+      "ws://localhost:3001";
     const newSocket = createArenaSocket(BACKEND_URL, { auth: { token } });
     socketRef.current = newSocket;
     // eslint-disable-next-line react-hooks/set-state-in-effect

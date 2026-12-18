@@ -2,10 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Swords, ListChecks, Terminal, Trophy, ShieldCheck, AlertCircle, Clock, Sparkles } from 'lucide-react';
+import { Swords, ListChecks, Terminal, Trophy, ShieldCheck, AlertCircle, Clock, Sparkles, Bug } from 'lucide-react';
+
+const IS_DEBUG_BATTLE_LIVE = process.env.NEXT_PUBLIC_DEBUG_BATTLE_ENABLED === 'true';
 import MatchmakingPanel from '@/components/battle/MatchmakingPanel';
 import { ArenaSocket } from '@/lib/arenaWsClient';
 import { MatchInfo, BattleUserSession } from '@/hooks/useEventBattleManager';
+import type { BattleMode } from '@/lib/battleEvent';
 
 export interface BattleLeaderboardItem {
   rank: number;
@@ -26,6 +29,11 @@ export interface BattleLeaderboardItem {
     losses: number;
   };
   mcq?: {
+    wins: number;
+    draws: number;
+    losses: number;
+  };
+  debug?: {
     wins: number;
     draws: number;
     losses: number;
@@ -60,7 +68,7 @@ interface EventBattleArenaSectionProps {
     submission_config?: {
       battle_arena?: {
         enabled: boolean;
-        allowed_modes: ('code' | 'mcq')[];
+        allowed_modes: BattleMode[];
       };
     } | null;
   };
@@ -99,7 +107,7 @@ export default function EventBattleArenaSection({
     Array.isArray(battleConfig?.allowed_modes) &&
     battleConfig.allowed_modes.length > 0
   );
-  const allowedModes: ('code' | 'mcq')[] = isEnabled ? battleConfig!.allowed_modes : [];
+  const allowedModes: BattleMode[] = isEnabled ? battleConfig!.allowed_modes : [];
 
   const isOngoing = event.status === 'ongoing';
   const isEnded = event.status === 'ended';
@@ -218,7 +226,7 @@ export default function EventBattleArenaSection({
             <h3 className="text-xs font-bold text-white/60 uppercase tracking-widest mb-3 flex items-center gap-2">
               <Swords size={14} className="text-[#E873C3]" /> Allowed Battle Modes
             </h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`grid grid-cols-1 ${(IS_DEBUG_BATTLE_LIVE || allowedModes.includes('debug')) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
               <div className={`p-3.5 rounded-xl border flex flex-col gap-1.5 transition-all ${
                 allowedModes.includes('code')
                   ? 'bg-gradient-to-br from-[#E873C3]/15 to-transparent border-[#E873C3]/40'
@@ -260,6 +268,29 @@ export default function EventBattleArenaSection({
                   Rapid 5-round concept quiz arena
                 </p>
               </div>
+
+              {(IS_DEBUG_BATTLE_LIVE || allowedModes.includes('debug')) && (
+                <div className={`p-3.5 rounded-xl border flex flex-col gap-1.5 transition-all ${
+                  allowedModes.includes('debug')
+                    ? 'bg-gradient-to-br from-amber-500/15 to-transparent border-amber-500/40'
+                    : 'bg-white/[0.02] border-white/5 opacity-40'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <Bug size={18} className={allowedModes.includes('debug') ? 'text-amber-400' : 'text-white/40'} />
+                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                      allowedModes.includes('debug')
+                        ? 'bg-amber-500/20 text-white border-amber-500/40'
+                        : 'bg-white/5 text-white/40 border-white/10'
+                    }`}>
+                      {allowedModes.includes('debug') ? 'Active' : 'Disabled'}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-white mt-1">Debug Battle</p>
+                  <p className="text-[11px] text-white/60 leading-snug">
+                    5-life bug triage &amp; patch duel
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
