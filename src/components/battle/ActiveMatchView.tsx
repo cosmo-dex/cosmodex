@@ -177,7 +177,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [roundReveal, setRoundReveal] = useState<RoundRevealData | null>(null);
 
-  const [mcqTimer, setMcqTimer] = useState(30);
+  const [mcqTimer, setMcqTimer] = useState(15);
   const [matchElapsedSeconds, setMatchElapsedSeconds] = useState(0);
 
   const [matchResult, setMatchResult] = useState<{
@@ -239,14 +239,14 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         setMcqState(state);
         setRoundReveal(null);
         setSelectedAnswer(null);
-        setMcqTimer(typeof state.roundTimeRemaining === 'number' ? state.roundTimeRemaining : 30);
+        setMcqTimer(typeof state.roundTimeRemaining === 'number' ? state.roundTimeRemaining : 15);
       });
 
       socket.on('mcq_next_round', (state: McqMatchState) => {
         setMcqState(state);
         setRoundReveal(null);
         setSelectedAnswer(null);
-        setMcqTimer(typeof state.roundTimeRemaining === 'number' ? state.roundTimeRemaining : 30);
+        setMcqTimer(typeof state.roundTimeRemaining === 'number' ? state.roundTimeRemaining : 15);
       });
 
       socket.on('mcq_match_ended', (data: {
@@ -834,7 +834,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                             ? "bg-gradient-to-r from-amber-500 to-orange-500 shadow-[0_0_10px_rgba(245,158,11,0.7)]"
                             : "bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-400 shadow-[0_0_10px_rgba(217,70,239,0.7)]"
                       )}
-                      style={{ width: `${Math.max(0, Math.min(100, (mcqTimer / 30) * 100))}%` }}
+                      style={{ width: `${Math.max(0, Math.min(100, (mcqTimer / 15) * 100))}%` }}
                     />
                   </div>
 
