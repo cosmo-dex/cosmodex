@@ -20,6 +20,7 @@ export class ArenaSocket {
   private reconnectDelay = 1000;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private hiddenDisconnectTimer: NodeJS.Timeout | null = null;
+  private pendingQueue: string[] = [];
   private inMatch = false;
   public connected = false;
 
@@ -89,6 +90,16 @@ export class ArenaSocket {
       this.ws.onopen = () => {
         this.connected = true;
         this.reconnectAttempts = 0;
+        while (this.pendingQueue.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
+          const queued = this.pendingQueue.shift();
+          if (queued) {
+            try {
+              this.ws.send(queued);
+            } catch {
+              break;
+            }
+          }
+        }
         this.trigger("connect", undefined);
       };
 
@@ -151,12 +162,17 @@ export class ArenaSocket {
   }
 
   public emit(event: string, data: unknown = {}): boolean {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      console.warn(`[ArenaSocket] Cannot emit '${event}', socket not open.`);
-      return false;
-    }
     try {
       const payload = JSON.stringify({ event, data });
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+        if (!this.isExplicitlyClosed) {
+          this.pendingQueue.push(payload);
+          if (this.pendingQueue.length > 25) {
+            this.pendingQueue.shift();
+          }
+        }
+        return false;
+      }
       this.ws.send(payload);
       return true;
     } catch (err) {
@@ -193,6 +209,7 @@ export class ArenaSocket {
   public disconnect() {
     this.isExplicitlyClosed = true;
     this.connected = false;
+    this.pendingQueue = [];
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     }

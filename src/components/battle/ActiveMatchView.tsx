@@ -85,8 +85,10 @@ interface McqPlayerState {
 
 interface McqMatchState {
   currentRound?: number;
+  round?: number;
   status?: string;
   currentQuestion?: McqQuestion;
+  question?: McqQuestion;
   players?: Record<string, McqPlayerState>;
   timeRemaining?: number;
   roundTimeRemaining?: number;
@@ -147,6 +149,16 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   const isMcq = matchInfo.mode === 'mcq';
   const isEventMatch = Boolean(matchInfo.eventId);
   const hasTriggeredCompletionRef = useRef(false);
+  const onLeaveRef = useRef(onLeave);
+  const onMatchCompletedRef = useRef(onMatchCompleted);
+
+  useEffect(() => {
+    onLeaveRef.current = onLeave;
+  }, [onLeave]);
+
+  useEffect(() => {
+    onMatchCompletedRef.current = onMatchCompleted;
+  }, [onMatchCompleted]);
 
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [codeState, setCodeState] = useState<CodeMatchState | null>(null);
@@ -222,46 +234,68 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
 
     const handleRoomError = (err: { message?: string }) => {
       if (err?.message && /room does not exist|expired|not a participant/i.test(err.message)) {
-        onLeave();
+        onLeaveRef.current();
       }
     };
     socket.on('error', handleRoomError);
 
-    if (isMcq) {
-      socket.emit('mcq_join_room', { roomId: matchInfo.roomId, userId });
+    const joinActiveRoom = () => {
+      if (isMcq) {
+        socket.emit('mcq_join_room', { roomId: matchInfo.roomId, userId });
+      } else {
+        socket.emit('join_room', { roomId: matchInfo.roomId, userId });
+      }
+    };
 
-      socket.on('mcq_room_state', (state: McqMatchState) => {
-        setMcqState(state);
+    const handleConnect = () => {
+      joinActiveRoom();
+    };
+    socket.on('connect', handleConnect);
+
+    if (isMcq) {
+      const normalizeMcqState = (incoming: McqMatchState, prev: McqMatchState | null): McqMatchState => ({
+        ...(prev ?? {}),
+        ...incoming,
+        currentRound: incoming.currentRound ?? incoming.round ?? prev?.currentRound,
+        currentQuestion: incoming.currentQuestion ?? incoming.question ?? prev?.currentQuestion,
+        roundTimeRemaining: incoming.roundTimeRemaining ?? incoming.timeRemaining ?? prev?.roundTimeRemaining,
+      });
+
+      const handleMcqRoomState = (state: McqMatchState) => {
+        setMcqState((prev) => normalizeMcqState(state, prev));
         if (state.status === 'ACTIVE') {
           setRoundReveal(null);
-          if (typeof state.roundTimeRemaining === 'number') {
-            setMcqTimer(state.roundTimeRemaining);
+          const rem = state.roundTimeRemaining ?? state.timeRemaining;
+          if (typeof rem === 'number') {
+            setMcqTimer(rem);
           }
         } else if (state.status === 'REVEAL') {
           setMcqTimer(0);
         }
-      });
+      };
 
-      socket.on('mcq_round_reveal', (data: RoundRevealData) => {
+      const handleMcqRoundReveal = (data: RoundRevealData) => {
         setRoundReveal(data);
         setMcqTimer(0);
-      });
+      };
 
-      socket.on('mcq_match_start', (state: McqMatchState) => {
-        setMcqState(state);
+      const handleMcqMatchStart = (state: McqMatchState) => {
+        setMcqState((prev) => normalizeMcqState({ status: 'ACTIVE', ...state }, prev));
         setRoundReveal(null);
         setSelectedAnswer(null);
-        setMcqTimer(typeof state.roundTimeRemaining === 'number' ? state.roundTimeRemaining : 15);
-      });
+        const rem = state.roundTimeRemaining ?? state.timeRemaining;
+        setMcqTimer(typeof rem === 'number' ? rem : 15);
+      };
 
-      socket.on('mcq_next_round', (state: McqMatchState) => {
-        setMcqState(state);
+      const handleMcqNextRound = (state: McqMatchState) => {
+        setMcqState((prev) => normalizeMcqState({ status: 'ACTIVE', ...state }, prev));
         setRoundReveal(null);
         setSelectedAnswer(null);
-        setMcqTimer(typeof state.roundTimeRemaining === 'number' ? state.roundTimeRemaining : 15);
-      });
+        const rem = state.roundTimeRemaining ?? state.timeRemaining;
+        setMcqTimer(typeof rem === 'number' ? rem : 15);
+      };
 
-      socket.on('mcq_match_ended', (data: {
+      const handleMcqMatchEnded = (data: {
         winnerId: string | null;
         reason: string;
         eloUpdates?: Record<string, EloUpdateData>;
@@ -272,7 +306,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         setMatchResult(data);
         if (!hasTriggeredCompletionRef.current) {
           hasTriggeredCompletionRef.current = true;
-          onMatchCompleted?.({
+          onMatchCompletedRef.current?.({
             roomId: matchInfo.roomId,
             winnerId: data.winnerId,
             reason: data.reason,
@@ -304,10 +338,26 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           }
           return latest;
         });
-      });
-    } else {
-      socket.emit('join_room', { roomId: matchInfo.roomId, userId });
+      };
 
+      socket.on('mcq_room_state', handleMcqRoomState);
+      socket.on('mcq_round_reveal', handleMcqRoundReveal);
+      socket.on('mcq_match_start', handleMcqMatchStart);
+      socket.on('mcq_next_round', handleMcqNextRound);
+      socket.on('mcq_match_ended', handleMcqMatchEnded);
+
+      joinActiveRoom();
+
+      return () => {
+        socket.off('connect', handleConnect);
+        socket.off('mcq_room_state', handleMcqRoomState);
+        socket.off('mcq_round_reveal', handleMcqRoundReveal);
+        socket.off('mcq_match_start', handleMcqMatchStart);
+        socket.off('mcq_next_round', handleMcqNextRound);
+        socket.off('mcq_match_ended', handleMcqMatchEnded);
+        socket.off('error', handleRoomError);
+      };
+    } else {
       socket.on('room_state_update', (state: CodeMatchState) => {
         setCodeState(state);
         const myPlayer = state.players?.[userId];
@@ -353,7 +403,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         setMatchResult(data);
         if (!hasTriggeredCompletionRef.current) {
           hasTriggeredCompletionRef.current = true;
-          onMatchCompleted?.({
+          onMatchCompletedRef.current?.({
             roomId: matchInfo.roomId,
             winnerId: data.winnerId,
             reason: data.reason,
@@ -385,22 +435,21 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           return latest;
         });
       });
-    }
 
-    return () => {
-      socket.off('mcq_room_state');
-      socket.off('mcq_round_reveal');
-      socket.off('mcq_next_round');
-      socket.off('mcq_match_ended');
-      socket.off('room_state_update');
-      socket.off('submission_result');
-      socket.off('run_result');
-      socket.off('opponent_completed_stage');
-      socket.off('waiting_for_opponent');
-      socket.off('match_ended');
-      socket.off('error', handleRoomError);
-    };
-  }, [socket, isMcq, matchInfo.roomId, matchInfo.opponentUsername, matchInfo.eventId, isEventMatch, onMatchCompleted, userId, username, onLeave]);
+      joinActiveRoom();
+
+      return () => {
+        socket.off('connect', handleConnect);
+        socket.off('room_state_update');
+        socket.off('submission_result');
+        socket.off('run_result');
+        socket.off('opponent_completed_stage');
+        socket.off('waiting_for_opponent');
+        socket.off('match_ended');
+        socket.off('error', handleRoomError);
+      };
+    }
+  }, [socket, isMcq, matchInfo.roomId, matchInfo.opponentUsername, matchInfo.eventId, isEventMatch, userId, username]);
 
   useEffect(() => {
     if (waitTimer <= 0) return;

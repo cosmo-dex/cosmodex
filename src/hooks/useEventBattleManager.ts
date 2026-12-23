@@ -123,6 +123,8 @@ export function useEventBattleManager({
   // 1. Callback when matchmaking succeeds and match begins (declared before socket lifecycle)
   const handleMatchFound = useCallback(
     (info: MatchInfo) => {
+      ensureConnected();
+      socketRef.current?.setInMatch(true);
       const canonicalEventId = parseEventId(eventId);
       const enriched: MatchInfo = {
         ...info,
@@ -139,7 +141,7 @@ export function useEventBattleManager({
         eventId: enriched.eventId,
       });
     },
-    [eventId]
+    [eventId, ensureConnected]
   );
   const handleMatchFoundRef = useRef(handleMatchFound);
   useEffect(() => {
@@ -157,7 +159,7 @@ export function useEventBattleManager({
     const hasStoredMatch = Boolean(stored && canonicalEventId && stored.eventId === canonicalEventId);
 
     // If lazy and no connection requested and no active match recovery needed, do not connect
-    if (lazy && !hasRequestedConnect && !hasStoredMatch && !matchInfo) {
+    if (lazy && !hasRequestedConnect && !hasStoredMatch) {
       return;
     }
 
@@ -251,7 +253,7 @@ export function useEventBattleManager({
       }
       setSocket(null);
     };
-  }, [eventId, isBattleArenaEnabled, lazy, hasRequestedConnect, matchInfo]);
+  }, [eventId, isBattleArenaEnabled, lazy, hasRequestedConnect]);
 
   // 3. Server-confirmed match completion (called as soon as match_ended / mcq_match_ended is received)
   const handleMatchCompleted = useCallback((completionPayload?: { roomId?: string }) => {
@@ -272,6 +274,7 @@ export function useEventBattleManager({
 
   // 5. Leave match / finish viewing results
   const handleLeaveMatch = useCallback(() => {
+    socketRef.current?.setInMatch(false);
     setMatchInfo(null);
     setStoredActiveMatch(null);
     setQueueRefreshKey((k) => k + 1);
