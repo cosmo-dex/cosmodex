@@ -1,0 +1,75 @@
+.mcqTypography {
+  font-family: var(--font-inter), sans-serif;
+}
+
+.mcqTypography :global(.font-mono),
+.mcqTypography :global(.font-fira),
+.mcqTypography :global(.font-fira-sans),
+.mcqTypography :global(.font-sans) {
+  font-family: var(--font-inter), sans-serif;
+}
+
+.mcqTypography :global(.font-display) {
+  font-family: var(--font-inter), sans-serif !important;
+}
+
+.battleTitle,
+.sectionHeading,
+.playerScore,
+.countdownValue {
+  font-family: var(--font-battle-display), sans-serif;
+}
+
+.battleTitle {
+  font-size: clamp(1.125rem, 2.4vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sectionHeading {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.playerName {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.playerScore {
+  font-size: clamp(1.875rem, 5vw, 2.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.playerPoints {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.countdownLabel {
+  font-family: var(--font-inter), sans-serif;
+}
+
+.countdownValue {
+  font-size: clamp(0.95rem, 2vw, 1.1rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.question {
+  font-family: var(--font-inter), sans-serif;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.optionText {
+  font-family: var(--font-inter), sans-serif;
+  font-size: clamp(0.9375rem, 1.5vw, 1.0625rem);
+  font-weight: 500;
+  line-height: 1.6;
+}
