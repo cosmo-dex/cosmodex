@@ -22,6 +22,15 @@ import DashboardBackground from '@/components/dashboard/DashboardBackground';
 import { Starfield } from '../leaderboard/Starfield';
 import { getAvatarUrl } from '@/lib/avatar';
 import AnimatedEloCard, { EloUpdateData } from './AnimatedEloCard';
+import { Space_Grotesk } from 'next/font/google';
+import typography from './ActiveMatchViewTypography.module.css';
+
+const battleDisplayFont = Space_Grotesk({
+  variable: '--font-battle-display',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+});
 
 const STARTERS: Record<string, string> = {
   python: "# Write your solution here\n",
@@ -148,6 +157,9 @@ interface Props {
 export default function ActiveMatchView({ socket, matchInfo, userId, username, onLeave, onMatchCompleted }: Props) {
   const isMcq = matchInfo.mode === 'mcq';
   const isEventMatch = Boolean(matchInfo.eventId);
+  const mcqTypographyClass = isMcq
+    ? cn(typography.mcqTypography, battleDisplayFont.variable)
+    : undefined;
   const hasTriggeredCompletionRef = useRef(false);
   const onLeaveRef = useRef(onLeave);
   const onMatchCompletedRef = useRef(onMatchCompleted);
@@ -629,7 +641,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
     const won = matchResult.winnerId === userId;
     const draw = !matchResult.winnerId;
     return (
-      <div className="fixed inset-0 z-[9999] bg-[#050508] text-text-primary flex flex-col font-fira overflow-hidden items-center justify-center p-4">
+      <div className={cn("fixed inset-0 z-[9999] bg-[#050508] text-text-primary flex flex-col font-fira overflow-hidden items-center justify-center p-4", mcqTypographyClass)}>
         <div className={cn(
           "absolute size-[500px] rounded-full blur-[140px] pointer-events-none opacity-40 animate-pulse",
           draw ? "bg-amber-500" : won ? "bg-emerald-500" : "bg-rose-600"
@@ -742,7 +754,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] w-screen h-dvh md:h-screen bg-[#060212] text-text-primary flex flex-col font-fira overflow-y-auto md:overflow-hidden arena-active">
+    <div className={cn("fixed inset-0 z-[9999] w-screen h-dvh md:h-screen bg-[#060212] text-text-primary flex flex-col font-fira overflow-y-auto md:overflow-hidden arena-active", mcqTypographyClass)}>
       <DashboardBackground />
       <Starfield />
 
@@ -771,7 +783,10 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
           </div>
 
           <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center justify-center">
-            <span className="font-display text-xl md:text-3xl text-white uppercase tracking-[0.08em]">
+            <span className={cn(
+              isMcq ? typography.battleTitle : "font-display",
+              "text-xl md:text-3xl text-white uppercase tracking-[0.08em]"
+            )}>
               {isEventMatch ? (
                 <>
                   EVENT <span style={{ background: 'linear-gradient(135deg, #E873C3 0%, #D95FD1 35%, #C453D6 65%, #8D37D6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{isMcq ? 'MCQ SPEED' : 'CODE ARENA'}</span> BATTLE
@@ -844,14 +859,14 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                   </div>
                   <div className="flex flex-col">
                     <span className="text-[10px] font-bold tracking-widest text-pink-300/80 uppercase">YOU</span>
-                    <span className="text-sm font-mono font-bold text-white truncate max-w-[100px]">{username.toUpperCase()}</span>
+                    <span className={cn("text-sm font-mono font-bold text-white truncate max-w-[100px]", typography.playerName)}>{username.toUpperCase()}</span>
                   </div>
                 </div>
                 <div className="flex flex-col items-end relative z-10">
-                  <div className="text-3xl md:text-4xl font-mono font-black text-pink-400 drop-shadow-[0_0_12px_rgba(217,70,239,0.6)] leading-none">
+                  <div className={cn("text-3xl md:text-4xl font-mono font-black text-pink-400 drop-shadow-[0_0_12px_rgba(217,70,239,0.6)] leading-none", typography.playerScore)}>
                     {myPlayerMcq?.score ?? 0}
                   </div>
-                  <div className="text-[10px] font-mono font-bold text-pink-300/80 mt-1">
+                  <div className={cn("text-[10px] font-mono font-bold text-pink-300/80 mt-1", typography.playerPoints)}>
                     {myPlayerMcq?.points ?? ((myPlayerMcq?.score ?? 0) * 100)} pts
                   </div>
                 </div>
@@ -880,14 +895,14 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="text-[10px] font-bold tracking-widest text-cyan-300/80 uppercase">OPPONENT</span>
-                    <span className="text-sm font-mono font-bold text-white truncate max-w-[100px] text-right">{matchInfo.opponentUsername.toUpperCase()}</span>
+                    <span className={cn("text-sm font-mono font-bold text-white truncate max-w-[100px] text-right", typography.playerName)}>{matchInfo.opponentUsername.toUpperCase()}</span>
                   </div>
                 </div>
                 <div className="flex flex-col items-start relative z-10">
-                  <div className="text-3xl md:text-4xl font-mono font-black text-cyan-400 drop-shadow-[0_0_12px_rgba(6,182,212,0.6)] leading-none">
+                  <div className={cn("text-3xl md:text-4xl font-mono font-black text-cyan-400 drop-shadow-[0_0_12px_rgba(6,182,212,0.6)] leading-none", typography.playerScore)}>
                     {oppPlayerMcq?.score ?? 0}
                   </div>
-                  <div className="text-[10px] font-mono font-bold text-cyan-300/80 mt-1">
+                  <div className={cn("text-[10px] font-mono font-bold text-cyan-300/80 mt-1", typography.playerPoints)}>
                     {oppPlayerMcq?.points ?? ((oppPlayerMcq?.score ?? 0) * 100)} pts
                   </div>
                 </div>
@@ -935,8 +950,8 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                             ? "bg-amber-950/80 border-amber-500/40 text-amber-400"
                             : "bg-red-950/80 border-red-500/40 text-red-400"
                       )}>
-                        <span className="text-[11px] font-bold">TIME</span>
-                        <span className="text-sm font-black">{mcqTimer.toString().padStart(2, "0")}s</span>
+                        <span className={cn("text-[11px] font-bold", typography.countdownLabel)}>TIME</span>
+                        <span className={cn("text-sm font-black", typography.countdownValue)}>{mcqTimer.toString().padStart(2, "0")}s</span>
                       </div>
                     </div>
                   </div>
@@ -955,7 +970,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                     />
                   </div>
 
-                  <h3 className="text-xl md:text-2xl font-bold text-white mb-8 leading-relaxed tracking-wide font-fira-sans">
+                  <h3 className={cn("text-xl md:text-2xl font-bold text-white mb-8", typography.question)}>
                     {mcqState.currentQuestion.question}
                   </h3>
 
@@ -1020,7 +1035,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                             )}>
                               {letter}
                             </span>
-                            <span className="text-sm md:text-base leading-relaxed flex-1 font-inter font-medium">{option}</span>
+                            <span className={cn("flex-1", typography.optionText)}>{option}</span>
                           </div>
 
                           {/* Choice indicators on reveal */}
@@ -1123,7 +1138,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                   <div className="size-16 rounded-full bg-purple-500/20 border-2 border-purple-400 flex items-center justify-center mb-4 shadow-[0_0_25px_rgba(168,85,247,0.5)] animate-pulse">
                     <span className="text-2xl animate-bounce">⚡</span>
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2 font-display tracking-wider">
+                  <h3 className={cn("text-xl font-bold text-white mb-2", typography.sectionHeading)}>
                     SYNCHRONIZING ARENA...
                   </h3>
                   <p className="text-white/60 text-xs max-w-sm">
