@@ -73,3 +73,28 @@ func TestVerifyTokenValidAndInvalidCases(t *testing.T) {
 		t.Fatalf("expected empty token rejection")
 	}
 }
+
+func TestValidateJWTSecret(t *testing.T) {
+	valid := "a-strong-random-production-secret-123456"
+	got, err := ValidateJWTSecret(valid, true)
+	if err != nil || got != valid {
+		t.Fatalf("expected valid prod secret accepted, got %q err=%v", got, err)
+	}
+
+	for _, bad := range []string{
+		"",
+		"short-secret",
+		"secret",
+		"replace-with-at-least-32-char-shared-jwt-secret",
+		"dev-only-insecure-jwt-secret-change-me",
+	} {
+		if _, err := ValidateJWTSecret(bad, true); err == nil {
+			t.Fatalf("expected prod secret %q to be rejected", bad)
+		}
+	}
+
+	devFallback, err := ValidateJWTSecret("", false)
+	if err != nil || devFallback != "secret" {
+		t.Fatalf("expected dev fallback 'secret', got %q err=%v", devFallback, err)
+	}
+}

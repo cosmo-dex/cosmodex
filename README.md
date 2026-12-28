@@ -37,4 +37,4 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Debug Battle Setup
 
-See [Debug-Battle-Setup.md](./documentation/Debug-Battle-Setup.md) for commands to run the 1v1 Debug Battle stack locally.
+See [Debug-Battle-Setup.md](./documentation/Debug-Battle-Setup.md) for commands to run the 1v1 Debug Battle stack locally, and [Debug-Battle-Production-Migration.md](./documentation/Debug-Battle-Production-Migration.md) for the production deployment runbook.

@@ -22,7 +22,8 @@ import DashboardBackground from '@/components/dashboard/DashboardBackground';
 import { Starfield } from '../leaderboard/Starfield';
 import { getAvatarUrl } from '@/lib/avatar';
 import type { BattleMode, SanitizedDebugConfig } from '@/lib/battleEvent';
-import { formatRunStatusBadge, resolveDebugRunResultUpdate } from '@/lib/debugMatchUi';
+import { formatRunStatusBadge, resolveDebugRunResultUpdate, stripCasePrefix } from '@/lib/debugMatchUi';
+import DebugOutputPanel from './DebugOutputPanel';
 import AnimatedEloCard, { EloUpdateData } from './AnimatedEloCard';
 
 const STARTERS: Record<string, string> = {
@@ -63,7 +64,7 @@ interface ProblemDetails {
   basePoints: number;
   totalTestCount?: number;
   debugConfig?: SanitizedDebugConfig | null;
-  testCases: { id: string; input: string; expected: string; isPublic: boolean }[];
+  testCases: { id: string; name?: string; input: string; expected: string; isPublic: boolean }[];
   starterCodes?: Record<string, string>;
   starter_codes_json?: Record<string, string>;
 }
@@ -214,6 +215,14 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   const [problem, setProblem] = useState<ProblemDetails | null>(null);
 
   useEffect(() => {
+    const lenis = (window as unknown as { __lenis?: { stop: () => void; start: () => void } }).__lenis;
+    if (lenis) lenis.stop();
+    return () => {
+      if (lenis) lenis.start();
+    };
+  }, []);
+
+  useEffect(() => {
     fetch('/api/user/stats')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -242,6 +251,8 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
 
   const [leftWidth, setLeftWidth] = useState(40);
   const isDragging = useRef(false);
+  const [outputHeight, setOutputHeight] = useState(260);
+  const outputResizeRef = useRef<{ startY: number; startHeight: number } | null>(null);
 
   const [mcqState, setMcqState] = useState<McqMatchState | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
@@ -277,11 +288,22 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
+      if (outputResizeRef.current) {
+        const delta = outputResizeRef.current.startY - e.clientY;
+        const maxH = Math.max(260, Math.floor(window.innerHeight * 0.55));
+        const next = Math.min(maxH, Math.max(140, outputResizeRef.current.startHeight + delta));
+        setOutputHeight(next);
+        return;
+      }
       if (!isDragging.current) return;
       const newWidth = (e.clientX / window.innerWidth) * 100;
       if (newWidth > 20 && newWidth < 80) setLeftWidth(newWidth);
     };
     const handleMouseUp = () => {
+      if (outputResizeRef.current) {
+        outputResizeRef.current = null;
+        document.body.style.cursor = 'default';
+      }
       if (isDragging.current) {
         isDragging.current = false;
         document.body.style.cursor = 'default';
@@ -298,6 +320,12 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   const startDrag = () => {
     isDragging.current = true;
     document.body.style.cursor = 'col-resize';
+  };
+
+  const startOutputResize = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    outputResizeRef.current = { startY: e.clientY, startHeight: outputHeight };
+    document.body.style.cursor = 'row-resize';
   };
 
   useEffect(() => {
@@ -595,13 +623,19 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   const myPlayer = codeState?.players?.[userId];
   const currentStage = myPlayer?.currentStage ?? codeState?.currentStage ?? 1;
   const problemId = codeState?.problems?.[currentStage - 1];
+  const debugFetchLang = isDebug
+    ? (codeState?.language || (matchInfo.language && matchInfo.language !== 'any' ? matchInfo.language : '') || language)
+    : '';
 
   useEffect(() => {
     if (isMcq || !problemId) return;
 
     let ignore = false;
+    const problemUrl = isDebug && debugFetchLang && debugFetchLang !== 'any'
+      ? `/api/battle/problems/${problemId}?lang=${encodeURIComponent(debugFetchLang)}`
+      : `/api/battle/problems/${problemId}`;
 
-    fetch(`/api/battle/problems/${problemId}`)
+    fetch(problemUrl)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -628,7 +662,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
     return () => {
       ignore = true;
     };
-  }, [problemId, isMcq, isDebug, language, syncEditorCode]);
+  }, [problemId, isMcq, isDebug, debugFetchLang, language, syncEditorCode]);
 
   const handleForfeit = () => {
     if (socket && matchInfo.roomId) {
@@ -922,7 +956,10 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] w-screen h-screen bg-[#060212] text-text-primary flex flex-col font-fira overflow-hidden arena-active">
+    <div
+      data-lenis-prevent
+      className="fixed inset-0 z-[9999] w-screen h-screen bg-[#060212] text-text-primary flex flex-col font-fira overflow-hidden arena-active"
+    >
       <DashboardBackground />
       <Starfield />
 
@@ -933,7 +970,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
       </div>
 
       <div className="arena-game-wrapper relative z-10 flex flex-col h-full" style={{ paddingTop: 0, height: '100vh' }}>
-        <div className="relative w-full h-16 bg-[#080312]/90 border-b border-purple-900/30 backdrop-blur-xl px-6 flex items-center justify-between z-30 shadow-md">
+        <div className="relative w-full h-16 shrink-0 bg-[#080312]/90 border-b border-purple-900/30 backdrop-blur-xl px-6 flex items-center justify-between z-30 shadow-md">
           <div className="flex items-center gap-3">
             <span className="px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-purple-500/10 backdrop-blur-md text-purple-200 border border-purple-400/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2),0_4px_16px_rgba(168,85,247,0.15)] flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
@@ -1335,10 +1372,13 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
         ) : (
           <div className="arena-main" style={{ display: "flex", flexDirection: "row" }}>
             <div
-              className="arena-left flex flex-col min-w-0"
+              className="arena-left flex flex-col min-w-0 min-h-0"
               style={{ width: `${leftWidth}%` }}
             >
-              <div className="arena-problem-panel flex-1 min-h-0 bg-[#0d0a14] border border-white/5 rounded-xl p-4 md:p-8 relative overflow-y-auto mb-2 md:mb-4 flex flex-col">
+              <div
+                data-lenis-prevent
+                className="arena-problem-panel flex-1 min-h-0 bg-[#0d0a14] border border-white/5 rounded-xl p-4 md:p-8 relative overflow-y-auto overscroll-contain mb-2 md:mb-4 flex flex-col"
+              >
                 <div className="flex items-center justify-between mb-4 md:mb-6 gap-2 flex-wrap">
                   <span className="text-[#A78BFA] font-bold tracking-widest uppercase text-sm">
                     {isDebug ? "Problem" : "Exercise"}
@@ -1402,17 +1442,6 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                   </div>
                 )}
 
-                {isDebug && activeProblem?.debugConfig?.errorLog && (
-                  <div className="mb-5 rounded-xl border border-white/10 bg-black/60 p-4">
-                    <div className="text-[11px] font-mono font-semibold uppercase tracking-widest text-zinc-400 mb-2">
-                      Failure Log
-                    </div>
-                    <pre className="text-[11px] font-mono text-rose-200/80 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
-                      {activeProblem.debugConfig.errorLog}
-                    </pre>
-                  </div>
-                )}
-
                 <div className="space-y-4 relative z-10 mt-auto">
                   {activeProblem?.testCases
                     ?.filter((tc) => tc.isPublic)
@@ -1425,21 +1454,21 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                           <span className="w-1.5 h-1.5 rounded-full bg-[#A78BFA]" />
                           {isDebug ? `Case ${i + 1}` : `Example ${i + 1}`}
                         </div>
-                        <div className="arena-example-row font-mono text-xs mb-1 flex gap-3 items-start">
-                          <span className="arena-example-key text-text-muted select-none mt-0.5">
+                        <div className="arena-example-row font-mono text-xs mb-2 flex flex-col gap-1">
+                          <span className="arena-example-key text-text-muted select-none">
                             Input:
                           </span>
-                          <code className="arena-example-val text-white bg-white/5 px-2 py-0.5 rounded border border-white/10 break-all">
-                            {tc.input}
-                          </code>
+                          <pre className="arena-example-val text-white bg-white/5 px-2.5 py-1.5 rounded border border-white/10 whitespace-pre-wrap break-words leading-relaxed">
+                            {isDebug ? stripCasePrefix(tc.input) : tc.input}
+                          </pre>
                         </div>
-                        <div className="arena-example-row font-mono text-xs flex gap-3 items-start">
-                          <span className="arena-example-key text-text-muted select-none mt-0.5">
+                        <div className="arena-example-row font-mono text-xs flex flex-col gap-1">
+                          <span className="arena-example-key text-text-muted select-none">
                             Expected:
                           </span>
-                          <code className="arena-example-val text-[#3DCB7F] bg-[#3DCB7F]/10 border border-[#3DCB7F]/20 px-2 py-0.5 rounded break-all">
+                          <pre className="arena-example-val text-[#3DCB7F] bg-[#3DCB7F]/10 border border-[#3DCB7F]/20 px-2.5 py-1.5 rounded whitespace-pre-wrap break-words leading-relaxed">
                             {tc.expected}
-                          </code>
+                          </pre>
                         </div>
                       </div>
                     ))}
@@ -1586,7 +1615,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
             </div>
 
             <div
-              className="arena-right flex flex-col flex-1 min-w-0"
+              className="arena-right flex flex-col flex-1 min-w-0 min-h-0"
               style={{ width: `${100 - leftWidth}%` }}
             >
               <div className="arena-editor-toolbar">
@@ -1616,7 +1645,7 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                 <span className="arena-char-count">{code.length} chars</span>
               </div>
 
-              <div className="flex-1 w-full min-h-[200px] overflow-hidden py-2 bg-black">
+              <div className="flex-1 w-full min-h-[160px] overflow-hidden py-2 bg-black">
                 <Editor
                   height="100%"
                   language={MONACO_LANG_MAP[language] || language}
@@ -1755,109 +1784,80 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                 </div>
               )}
 
-              <div className="arena-output-section">
-                <div className="arena-output-header">
-                  <span className="arena-output-label">{isDebug ? "Output" : "Terminal"}</span>
-                  {runResult && !execResult && (
-                    <span
-                      className={`arena-output-status ${runResult.timedOut || runResult.cooldown || runResult.compileError || runResult.status === "ERROR" || runResult.status === "RUNTIME_ERROR" || runResult.status === "WRONG_ANSWER" || (!isDebug && runResult.stderr) ? "error" : "success"
-                        }`}
-                    >
-                      {formatRunStatusBadge(runResult, isDebug, runCooldownSec)}
-                    </span>
-                  )}
-                  {execResult && (
-                    <span
-                      className={`arena-output-status ${execResult.status === "ACCEPTED" ? "success" : "error"
-                        }`}
-                    >
-                      {isDebug
-                        ? (execResult.status === "ACCEPTED"
-                          ? `Accepted ${execResult.passedCount}/${execResult.totalCount}${execResult.cached ? " (cached)" : ""}`
-                          : (execResult.status === "ERROR" || execResult.status === "RUNNER_ERROR") && (execResult.totalCount ?? 0) === 0
-                            ? "Notice"
-                            : `${(execResult.status || "FAILED").replace(/_/g, " ")} ${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}`)
-                        : (execResult.status === "ACCEPTED"
+              {isDebug ? (
+                <DebugOutputPanel
+                  runResult={runResult}
+                  execResult={execResult}
+                  problemCases={activeProblem?.testCases}
+                  runCooldownSec={runCooldownSec}
+                  fallbackLives={myPlayerCode?.lives ?? 5}
+                  heightPx={outputHeight}
+                  onStartResize={startOutputResize}
+                />
+              ) : (
+                <div className="arena-output-section" data-lenis-prevent>
+                  <div className="arena-output-header">
+                    <span className="arena-output-label">Terminal</span>
+                    {runResult && !execResult && (
+                      <span
+                        className={`arena-output-status ${runResult.timedOut || runResult.cooldown || runResult.compileError || runResult.status === "ERROR" || runResult.status === "RUNTIME_ERROR" || runResult.status === "WRONG_ANSWER" || runResult.stderr ? "error" : "success"
+                          }`}
+                      >
+                        {formatRunStatusBadge(runResult, false, runCooldownSec)}
+                      </span>
+                    )}
+                    {execResult && (
+                      <span
+                        className={`arena-output-status ${execResult.status === "ACCEPTED" ? "success" : "error"
+                          }`}
+                      >
+                        {execResult.status === "ACCEPTED"
                           ? `✅ ACCEPTED ${execResult.passedCount}/${execResult.totalCount}${execResult.cached ? " (cached)" : ""}`
-                          : `❌ ${(execResult.status || "FAILED").replace(/_/g, " ")} ${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}`)}
-                    </span>
-                  )}
+                          : `❌ ${(execResult.status || "FAILED").replace(/_/g, " ")} ${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}`}
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className={`arena-output-body ${execResult
+                      ? execResult.status === "ACCEPTED"
+                        ? "success"
+                        : "error"
+                      : runResult
+                        ? runResult.timedOut || runResult.cooldown || runResult.compileError || (runResult.status && runResult.status !== "ACCEPTED") || runResult.stderr
+                          ? "warn"
+                          : "success"
+                        : ""
+                      }`}
+                  >
+                    {execResult
+                      ? execResult.status === "ACCEPTED"
+                        ? `All ${execResult.passedCount} test cases passed! +${execResult.pointsAwarded ?? 0} points\n` +
+                        (execResult.testCases
+                          ?.filter((tc) => tc.isPublic)
+                          .map(
+                            (tc, i) =>
+                              `\nTest ${i + 1} ✓  Input: ${tc.input}   Expected: ${tc.expected}`
+                          )
+                          .join("") || "")
+                        : `${(execResult.status || "FAILED").replace(/_/g, " ")}  —  ${execResult.livesRemaining ?? myPlayerCode?.lives ?? 0} lives remaining\n` +
+                        (execResult.error ? `Error: ${execResult.error}\n` : "") +
+                        (execResult.testCases
+                          ?.filter((tc) => tc.isPublic)
+                          .map(
+                            (tc, i) =>
+                              `\nTest ${i + 1} ${tc.passed ? "✓" : "✗"}  Input: ${tc.input}   Expected: ${tc.expected}   Got: ${tc.actual || "(none)"}`
+                          )
+                          .join("") || "")
+                      : runResult
+                        ? runResult.timedOut
+                          ? "Your code took too long to execute (Time limit: 5s)."
+                          : runResult.stderr ||
+                          runResult.stdout ||
+                          "(No output produced)"
+                        : "Click Run or Submit to view your execution results"}
+                  </div>
                 </div>
-                <div
-                  className={`arena-output-body ${execResult
-                    ? execResult.status === "ACCEPTED"
-                      ? "success"
-                      : "error"
-                    : runResult
-                      ? runResult.timedOut || runResult.cooldown || runResult.compileError || (runResult.status && runResult.status !== "ACCEPTED") || runResult.stderr
-                        ? "warn"
-                        : "success"
-                      : ""
-                    }`}
-                >
-                  {isDebug ? (
-                    execResult ? (
-                      ((execResult.status === "ERROR" || execResult.status === "RUNNER_ERROR") && (execResult.totalCount ?? 0) === 0
-                        ? `${execResult.error || "Submission rejected."} (${execResult.livesRemaining ?? myPlayerCode?.lives ?? 0} lives left)`
-                        : `${execResult.status === "ACCEPTED" ? `All ${execResult.passedCount}/${execResult.totalCount} passed` : `${(execResult.status || "FAILED").replace(/_/g, " ")} (${execResult.passedCount ?? 0}/${execResult.totalCount ?? 0}) · ${execResult.livesRemaining ?? myPlayerCode?.lives ?? 0} lives left`}` +
-                          (execResult.execTimeMs ? ` · ${execResult.execTimeMs}ms` : "") +
-                          (execResult.error ? `\nError: ${execResult.error}` : "")) +
-                      (execResult.compileError ? `\n\nCompile Error:\n${execResult.compileError}` : "") +
-                      (execResult.testCases?.length
-                        ? "\n\n" +
-                          execResult.testCases
-                            .filter((tc) => tc.isPublic)
-                            .map((tc, i) => `  ${tc.passed ? "PASS" : "FAIL"}  ${tc.name || `Case ${i + 1}`}${tc.error ? ` — ${tc.error}` : tc.actual ? ` (got: ${tc.actual})` : ""}`)
-                            .join("\n")
-                        : "") +
-                      (execResult.stdout ? `\n\nStdout:\n${execResult.stdout}` : "") +
-                      (!execResult.compileError && execResult.stderr ? `\n\nStderr:\n${execResult.stderr}` : "")
-                    ) : runResult ? (
-                      runResult.cooldown && !(runResult.testCases && runResult.testCases.length > 0)
-                        ? (runResult.stderr || "Cooldown active.")
-                        : runResult.timedOut
-                          ? `Time Limit Exceeded (${runResult.execTimeMs ?? 4000}ms)`
-                          : `${(runResult.status || "RUN").replace(/_/g, " ")} · ${runResult.passedCount ?? 0}/${runResult.totalCount ?? 3} passed` +
-                            (runResult.execTimeMs ? ` · ${runResult.execTimeMs}ms` : "") +
-                            (runResult.compileError ? `\n\nCompile Error:\n${runResult.compileError}` : "") +
-                            (runResult.testCases?.length
-                              ? "\n\n" +
-                                runResult.testCases
-                                  .filter((tc) => tc.isPublic)
-                                  .map((tc, i) => `  ${tc.passed ? "PASS" : "FAIL"}  ${tc.name || `Case ${i + 1}`}${tc.error ? ` — ${tc.error}` : tc.actual ? ` (got: ${tc.actual})` : ""}`)
-                                  .join("\n")
-                              : "") +
-                            (runResult.stdout ? `\n\nStdout:\n${runResult.stdout}` : "") +
-                            (!runResult.compileError && runResult.stderr ? `\n\nStderr:\n${runResult.stderr}` : "")
-                    ) : "Run tests to check output before submitting."
-                  ) : execResult
-                    ? execResult.status === "ACCEPTED"
-                      ? `All ${execResult.passedCount} test cases passed! +${execResult.pointsAwarded ?? 0} points\n` +
-                      (execResult.testCases
-                        ?.filter((tc) => tc.isPublic)
-                        .map(
-                          (tc, i) =>
-                            `\nTest ${i + 1} ✓  Input: ${tc.input}   Expected: ${tc.expected}`
-                        )
-                        .join("") || "")
-                      : `${(execResult.status || "FAILED").replace(/_/g, " ")}  —  ${execResult.livesRemaining ?? myPlayerCode?.lives ?? 0} lives remaining\n` +
-                      (execResult.error ? `Error: ${execResult.error}\n` : "") +
-                      (execResult.testCases
-                        ?.filter((tc) => tc.isPublic)
-                        .map(
-                          (tc, i) =>
-                            `\nTest ${i + 1} ${tc.passed ? "✓" : "✗"}  Input: ${tc.input}   Expected: ${tc.expected}   Got: ${tc.actual || "(none)"}`
-                        )
-                        .join("") || "")
-                    : runResult
-                      ? runResult.timedOut
-                        ? "Your code took too long to execute (Time limit: 5s)."
-                        : runResult.stderr ||
-                        runResult.stdout ||
-                        "(No output produced)"
-                      : "Click Run or Submit to view your execution results"}
-                </div>
-              </div>
+              )}
             </div>
           </div>
         )}

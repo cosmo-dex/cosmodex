@@ -10,9 +10,32 @@ import (
 )
 
 var (
-	ErrMissingToken = errors.New("missing authentication token")
-	ErrInvalidToken = errors.New("invalid or expired authentication token")
+	ErrMissingToken  = errors.New("missing authentication token")
+	ErrInvalidToken  = errors.New("invalid or expired authentication token")
+	ErrWeakJWTSecret = errors.New("JWT_SECRET must be set to a non-placeholder value of at least 32 characters in production")
 )
+
+var insecurePlaceholderSecrets = map[string]bool{
+	"secret":                                      true,
+	"replace-with-at-least-32-char-shared-jwt-secret": true,
+	"dev-only-insecure-jwt-secret-change-me":      true,
+}
+
+// ValidateJWTSecret enforces strong non-placeholder JWT secrets in production while allowing
+// the local dev fallback matching /api/battle/token when isProd is false.
+func ValidateJWTSecret(raw string, isProd bool) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if !isProd {
+		if trimmed == "" {
+			return "secret", nil
+		}
+		return trimmed, nil
+	}
+	if len(trimmed) < 32 || insecurePlaceholderSecrets[strings.ToLower(trimmed)] {
+		return "", ErrWeakJWTSecret
+	}
+	return trimmed, nil
+}
 
 type Claims struct {
 	UserID   string `json:"userId"`

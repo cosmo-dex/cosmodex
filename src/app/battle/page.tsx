@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useMemo, Suspense } from 'react';
+import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'motion/react';
@@ -63,12 +63,6 @@ function BattlePageContent() {
   const [socket, setSocket] = useState<ArenaSocket | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [lastMatchMode, setLastMatchMode] = useState<BattleMode | null>(null);
-  const matchInfoRef = useRef<MatchInfo | null>(null);
-
-  // Keep ref in sync so socket callbacks always see latest value
-  useEffect(() => {
-    matchInfoRef.current = matchInfo;
-  }, [matchInfo]);
 
   useEffect(() => {
     let isMounted = true;
@@ -91,8 +85,6 @@ function BattlePageContent() {
             reconnectionAttempts: 15,
             reconnectionDelay: 1000,
           });
-
-          activeSocket.on('match_found', () => {});
 
           setSocket(activeSocket);
         }

@@ -515,12 +515,14 @@ export default function EventBattlePage() {
             {/* Reusable MatchmakingPanel with Event Scoping */}
             <div className="pt-2">
               <MatchmakingPanel
-                key={`${eventBattleContext?.queueRefreshKey}-${effectiveSelectedMode}`}
+                key={eventBattleContext?.queueRefreshKey}
                 socket={socket}
                 userId={user?.userId || ''}
                 username={user?.username || ''}
                 eventId={event?.id || rawEventId}
                 allowedModes={allowedModes}
+                selectedMode={effectiveSelectedMode}
+                onModeChange={setSelectedMode}
                 isEventContext={true}
                 onMatchFound={(info) => {
                   eventBattleContext?.handleMatchFound(info);

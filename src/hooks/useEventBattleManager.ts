@@ -94,10 +94,15 @@ export function useEventBattleManager({
   });
 
   const socketRef = useRef<ArenaSocket | null>(null);
+  const matchInfoRef = useRef<MatchInfo | null>(matchInfo);
   const isQueuedRef = useRef(isQueued);
   const queuedModeRef = useRef(queuedMode);
   const hasReportedCompletionRef = useRef<Record<string, boolean>>({});
   const onLeaderboardRefreshRef = useRef(onLeaderboardRefresh);
+
+  useEffect(() => {
+    matchInfoRef.current = matchInfo;
+  }, [matchInfo]);
 
   useEffect(() => {
     isQueuedRef.current = isQueued;
@@ -154,7 +159,7 @@ export function useEventBattleManager({
     const hasStoredMatch = Boolean(stored && canonicalEventId && stored.eventId === canonicalEventId);
 
     // If lazy and no connection requested and no active match recovery needed, do not connect
-    if (lazy && !hasRequestedConnect && !hasStoredMatch && !matchInfo) {
+    if (lazy && !hasRequestedConnect && !hasStoredMatch && !matchInfoRef.current) {
       return;
     }
 
@@ -248,7 +253,7 @@ export function useEventBattleManager({
       }
       setSocket(null);
     };
-  }, [eventId, isBattleArenaEnabled, lazy, hasRequestedConnect, matchInfo]);
+  }, [eventId, isBattleArenaEnabled, lazy, hasRequestedConnect]);
 
   // 3. Server-confirmed match completion (called as soon as match_ended / mcq_match_ended is received)
   const handleMatchCompleted = useCallback((completionPayload?: { roomId?: string }) => {

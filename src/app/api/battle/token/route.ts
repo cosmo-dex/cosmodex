@@ -5,7 +5,25 @@ import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { verifySession, SESSION_COOKIE } from '@/lib/session';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'secret';
+const INSECURE_PLACEHOLDER_SECRETS = new Set([
+  'secret',
+  'replace-with-at-least-32-char-shared-jwt-secret',
+  'dev-only-insecure-jwt-secret-change-me',
+]);
+
+function getJwtSecret(): string {
+  const secret = (process.env.JWT_SECRET || '').trim();
+  if (process.env.NODE_ENV === 'production') {
+    if (process.env.NEXT_PHASE === 'phase-production-build') {
+      return 'cosmodex-build-time-fallback-jwt-secret-min-32-chars!!';
+    }
+    if (secret.length < 32 || INSECURE_PLACEHOLDER_SECRETS.has(secret.toLowerCase())) {
+      throw new Error('JWT_SECRET must be set to a non-placeholder value of at least 32 characters in production');
+    }
+    return secret;
+  }
+  return secret || 'secret';
+}
 
 export async function GET(req: NextRequest) {
   let userId: string | null = null;
@@ -41,7 +59,7 @@ export async function GET(req: NextRequest) {
 
   const token = jwt.sign(
     { userId, username, role },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: '2h' }
   );
 

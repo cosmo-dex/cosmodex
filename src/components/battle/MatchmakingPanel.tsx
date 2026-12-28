@@ -103,6 +103,8 @@ interface Props {
   allowedModes?: BattleMode[];
   isEventContext?: boolean;
   initialMode?: Mode | null;
+  selectedMode?: Mode;
+  onModeChange?: (mode: Mode) => void;
 }
 
 function getRankLabel(experienceLevel: string | null | undefined): string {
@@ -125,13 +127,24 @@ export default function MatchmakingPanel({
   allowedModes = DEFAULT_ALLOWED_MODES,
   isEventContext = false,
   initialMode = null,
+  selectedMode,
+  onModeChange,
 }: Props) {
   const [userSelectedMode, setUserSelectedMode] = useState<Mode | null>(initialMode ?? null);
   const [debugLanguage, setDebugLanguage] = useState<DebugLanguageOption>("any");
-  const mode: Mode = (userSelectedMode && allowedModes.includes(userSelectedMode))
-    ? userSelectedMode
-    : (allowedModes.includes("mcq") ? "mcq" : (allowedModes[0] || "code"));
-  const setMode = setUserSelectedMode;
+  const mode: Mode = (selectedMode && allowedModes.includes(selectedMode))
+    ? selectedMode
+    : (userSelectedMode && allowedModes.includes(userSelectedMode))
+      ? userSelectedMode
+      : (allowedModes.includes("mcq") ? "mcq" : (allowedModes[0] || "code"));
+  const setMode = useCallback((next: Mode) => {
+    if (onModeChange) {
+      onModeChange(next);
+    }
+    if (selectedMode === undefined) {
+      setUserSelectedMode(next);
+    }
+  }, [onModeChange, selectedMode]);
   const [queueState, setQueueState] = useState<QueueState>("idle");
   const [phase, setPhase] = useState<CinematicPhase>("SEARCHING");
   const [opponent, setOpponent] = useState<{ username: string; elo: number; avatar?: string } | null>(null);

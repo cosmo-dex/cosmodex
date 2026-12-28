@@ -20,11 +20,6 @@ type JoinQueuePayload struct {
 	EventID  string `json:"eventId,omitempty"`
 }
 
-type LeaveQueuePayload struct {
-	Mode    string  `json:"mode"`
-	EventID *string `json:"eventId,omitempty"`
-}
-
 type QueueStatusPayload struct {
 	EventID string `json:"eventId,omitempty"`
 }

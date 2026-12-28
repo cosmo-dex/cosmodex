@@ -20,7 +20,7 @@ var commonBlocked = []rule{
 var langRules = map[string][]rule{
 	"python": {
 		{regexp.MustCompile(`\b(eval|exec|compile|__import__|open|input)\s*\(`), "restricted builtin function call"},
-		{regexp.MustCompile(`\b__file__\b`), "accessing __file__ is not allowed"},
+		{regexp.MustCompile(`\b(__file__|__builtins__|builtins)\b`), "accessing restricted Python internals is not allowed"},
 		{regexp.MustCompile(`\bos\s*\.\s*(system|popen|fork|spawn|exec|remove|unlink|environ|listdir|scandir|walk)`), "restricted os call"},
 		{regexp.MustCompile(`\b(subprocess|socket|ctypes|urllib|http\.client|multiprocessing)\b`), "restricted system/network module"},
 	},
@@ -28,20 +28,21 @@ var langRules = map[string][]rule{
 		{regexp.MustCompile(`\b(eval|Function)\s*\(`), "dynamic code evaluation is not allowed"},
 		{regexp.MustCompile(`\brequire\s*\(`), "require() is not allowed in debug submissions"},
 		{regexp.MustCompile(`\bimport\s*\(`), "dynamic import() is not allowed"},
-		{regexp.MustCompile(`\b(child_process|node:child_process|node:fs|fs\.|net\.|dgram\.|http\.|https\.)`), "restricted filesystem/process/network API"},
+		{regexp.MustCompile(`\b(child_process|node:child_process|node:fs|fs\.|net\.|dgram\.|http\.|https\.|getBuiltinModule)\b`), "restricted filesystem/process/network API"},
 		{regexp.MustCompile(`\bprocess\s*\.\s*(exit|env|binding|dlopen|kill|mainModule)`), "restricted process API"},
 	},
 	"java": {
 		{regexp.MustCompile(`\bProcessBuilder\b`), "ProcessBuilder is not allowed"},
 		{regexp.MustCompile(`Runtime\s*\.\s*getRuntime`), "Runtime.getRuntime is not allowed"},
+		{regexp.MustCompile(`\b(FileReader|FileInputStream|FileOutputStream|RandomAccessFile|Scanner\s*\(\s*new\s+File)\b`), "restricted Java file I/O API"},
 		{regexp.MustCompile(`\bjava\s*\.\s*(io\.File|nio\.file|net\.Socket|net\.ServerSocket|lang\.reflect)`), "restricted Java I/O/network/reflection API"},
 		{regexp.MustCompile(`\bSystem\s*\.\s*(exit|getenv|load|loadLibrary)\b`), "restricted System call"},
 		{regexp.MustCompile(`\bClass\s*\.\s*forName\b`), "dynamic class loading is not allowed"},
 	},
 	"cpp": {
 		{regexp.MustCompile(`\b(system|popen|pclose|fopen|freopen|fork|vfork|execv|execl|execve|execvp)\s*\(`), "restricted process/file syscall"},
-		{regexp.MustCompile(`#\s*include\s*<\s*(fstream|filesystem|sys/socket\.h|netinet/|arpa/inet\.h|unistd\.h)\s*>`), "restricted system/file/network header"},
-		{regexp.MustCompile(`\bstd\s*::\s*(ifstream|ofstream|fstream|filesystem)\b`), "restricted file stream API"},
+		{regexp.MustCompile(`#\s*include\s*[<"]\s*(fstream|filesystem|fcntl\.h|sys/socket\.h|netinet/|arpa/inet\.h|unistd\.h)\s*[>"]`), "restricted system/file/network header"},
+		{regexp.MustCompile(`\b(std\s*::\s*)?(ifstream|ofstream|fstream|filesystem)\b`), "restricted file stream API"},
 	},
 }
 

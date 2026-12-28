@@ -303,9 +303,56 @@ model battle_problems {
   battle_submissions battle_submissions[]
   battle_matches     battle_matches[]
   test_cases         battle_test_cases[]
+  variants           battle_problem_variants[]
+  debug_cases        battle_debug_cases[]
 
   @@index([difficulty])
   @@index([problem_type, language, is_active])
+}
+
+model battle_problem_variants {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  problem_id           String           @db.Uuid
+  language             String
+  filename             String
+  description          String?
+  starter_code         String
+  worker_filename      String
+  worker_code          String
+  error_log            String           @default("")
+  symptoms_json        Json             @default("[]")
+  public_examples_json Json             @default("[]")
+  baseline_passed      Int              @default(0)
+  bug_count            Int              @default(0)
+  time_limit_sec       Int              @default(4)
+  memory_limit_mb      Int              @default(128)
+  is_active            Boolean          @default(true)
+  created_at           DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime         @default(now()) @db.Timestamptz(6)
+
+  problem              battle_problems  @relation(fields: [problem_id], references: [id], onDelete: Cascade)
+  battle_matches       battle_matches[]
+
+  @@unique([problem_id, language])
+  @@index([language, is_active])
+  @@index([problem_id, is_active])
+}
+
+model battle_debug_cases {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  problem_id    String          @db.Uuid
+  sort_order    Int
+  name          String
+  action        String
+  input_json    Json
+  expected_json Json
+  tolerance     Float           @default(0)
+  is_public     Boolean         @default(false)
+
+  problem       battle_problems @relation(fields: [problem_id], references: [id], onDelete: Cascade)
+
+  @@unique([problem_id, sort_order])
+  @@index([problem_id, is_public, sort_order])
 }
 
 model battle_test_cases {
@@ -322,30 +369,33 @@ model battle_test_cases {
 }
 
 model battle_matches {
-  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  event_id           String?              @db.Uuid
-  problem_id         String?              @db.Uuid
-  mode               String               @default("code")
+  id                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event_id           String?                  @db.Uuid
+  problem_id         String?                  @db.Uuid
+  variant_id         String?                  @db.Uuid
+  mode               String                   @default("code")
   language           String?
-  player1_id         String               @db.Uuid
-  player2_id         String               @db.Uuid
-  winner_id          String?              @db.Uuid
-  started_at         DateTime             @default(now()) @db.Timestamptz(6)
-  ended_at           DateTime?            @db.Timestamptz(6)
+  player1_id         String                   @db.Uuid
+  player2_id         String                   @db.Uuid
+  winner_id          String?                  @db.Uuid
+  started_at         DateTime                 @default(now()) @db.Timestamptz(6)
+  ended_at           DateTime?                @db.Timestamptz(6)
   status             String
-  player1_score      Int                  @default(0)
-  player2_score      Int                  @default(0)
+  player1_score      Int                      @default(0)
+  player2_score      Int                      @default(0)
   metadata_json      Json?
 
-  event              events?              @relation(fields: [event_id], references: [id], onDelete: SetNull)
-  problem            battle_problems?     @relation(fields: [problem_id], references: [id], onDelete: SetNull)
-  player1            users                @relation("BattlePlayer1Relation", fields: [player1_id], references: [id])
-  player2            users                @relation("BattlePlayer2Relation", fields: [player2_id], references: [id])
-  winner             users?               @relation("BattleWinnerRelation", fields: [winner_id], references: [id])
+  event              events?                  @relation(fields: [event_id], references: [id], onDelete: SetNull)
+  problem            battle_problems?         @relation(fields: [problem_id], references: [id], onDelete: SetNull)
+  variant            battle_problem_variants? @relation(fields: [variant_id], references: [id], onDelete: SetNull)
+  player1            users                    @relation("BattlePlayer1Relation", fields: [player1_id], references: [id])
+  player2            users                    @relation("BattlePlayer2Relation", fields: [player2_id], references: [id])
+  winner             users?                   @relation("BattleWinnerRelation", fields: [winner_id], references: [id])
   battle_submissions battle_submissions[]
 
   @@index([event_id])
   @@index([problem_id])
+  @@index([variant_id])
   @@index([mode, status])
   @@index([event_id, mode, status])
   @@index([player1_id])

@@ -76,6 +76,7 @@ type DebugRoom struct {
 	ID             string
 	EventID        *string
 	ProblemID      string
+	VariantID      *string
 	Language       string
 	BasePoints     int
 	BaselinePassed int
@@ -146,10 +147,17 @@ func NewDebugRoom(p RoomInitParams) *DebugRoom {
 		bugCount = p.Problem.DebugConfig.BugCount
 	}
 
+	var varPtr *string
+	if strings.TrimSpace(p.Problem.VariantID) != "" {
+		vid := strings.TrimSpace(p.Problem.VariantID)
+		varPtr = &vid
+	}
+
 	r := &DebugRoom{
 		ID:             p.RoomID,
 		EventID:        evPtr,
 		ProblemID:      p.Problem.ID,
+		VariantID:      varPtr,
 		Language:       lang,
 		BasePoints:     p.Problem.BasePoints,
 		BaselinePassed: baseline,
@@ -338,6 +346,7 @@ func (r *DebugRoom) MarkReady(userID string) {
 			MatchID:   r.ID,
 			EventID:   r.EventID,
 			ProblemID: r.ProblemID,
+			VariantID: r.VariantID,
 			Language:  r.Language,
 			Player1ID: p1,
 			Player2ID: p2,
@@ -532,10 +541,12 @@ func (r *DebugRoom) HandleRun(ctx context.Context, userID, code string) {
 		return
 	}
 	problemID := r.ProblemID
+	lang := r.Language
 	r.mu.Unlock()
 
 	resp, retryAfter, err := r.Exec.Execute(ctx, types.DebugExecuteHTTPRequest{
 		ProblemID: problemID,
+		Language:  lang,
 		UserID:    userID,
 		Mode:      "run",
 		Code:      code,
@@ -641,6 +652,7 @@ func (r *DebugRoom) HandleSubmit(ctx context.Context, userID, code string) {
 
 	resp, _, err := r.Exec.Execute(ctx, types.DebugExecuteHTTPRequest{
 		ProblemID: problemID,
+		Language:  lang,
 		UserID:    userID,
 		Mode:      "submit",
 		Code:      code,
@@ -657,7 +669,7 @@ func (r *DebugRoom) HandleSubmit(ctx context.Context, userID, code string) {
 		return
 	}
 
-	if resp.Status == "RUNNER_ERROR" {
+	if resp.Status == "RUNNER_ERROR" || (resp.Status == "ACCEPTED" && (resp.TotalCount <= 0 || (r.TotalCases > 0 && resp.TotalCount != r.TotalCases))) {
 		r.mu.Lock()
 		lives := ps.Lives
 		r.mu.Unlock()

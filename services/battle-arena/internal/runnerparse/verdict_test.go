@@ -19,20 +19,3 @@ func TestLimitedBufferTruncatesCleanly(t *testing.T) {
 		t.Fatalf("unexpected truncated output: %q", got)
 	}
 }
-
-func TestExtractVerdictStripsMarkerAndRejectsWrongNonce(t *testing.T) {
-	stdout := "debug print line 1\n__CDX_fake__:{\"passedCount\":8,\"totalCount\":8}\n__CDX_real123__:{\"passedCount\":2,\"totalCount\":8,\"cases\":[{\"index\":1,\"name\":\"t1\",\"passed\":true,\"isPublic\":true}]}"
-	cleaned, verdict, ok := ExtractVerdict(stdout, "real123")
-	if !ok || verdict == nil {
-		t.Fatalf("expected verdict to parse")
-	}
-	if verdict.PassedCount != 2 || verdict.TotalCount != 8 {
-		t.Fatalf("unexpected counts: %+v", verdict)
-	}
-	if strings.Contains(cleaned, "real123") {
-		t.Fatalf("expected real nonce marker line to be stripped, got %q", cleaned)
-	}
-	if !strings.Contains(cleaned, "debug print line 1") {
-		t.Fatalf("expected user debug print preserved, got %q", cleaned)
-	}
-}

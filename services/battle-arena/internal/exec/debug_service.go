@@ -3,7 +3,6 @@ package exec
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,6 +16,7 @@ import (
 
 	"cosmodex/battle-arena/internal/db"
 	"cosmodex/battle-arena/internal/guard"
+	"cosmodex/battle-arena/internal/judge"
 	"cosmodex/battle-arena/internal/types"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
@@ -68,25 +68,23 @@ func (s *DebugService) CheckRunnerHealth(ctx context.Context) error {
 	return nil
 }
 
-func randomNonce() (string, error) {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b), nil
-}
-
 func normalizeForCache(code string) string {
 	return strings.ReplaceAll(strings.TrimSpace(code), "\r\n", "\n")
 }
 
-// RenderHarnessTemplate replaces {{USER_CODE}} and {{NONCE}} in a single non-recursive pass
-// so literal "{{NONCE}}" strings inside player code never reveal the secret nonce.
-func RenderHarnessTemplate(template, userCode, nonce string) string {
-	return strings.NewReplacer(
-		"{{USER_CODE}}", userCode,
-		"{{NONCE}}", nonce,
-	).Replace(template)
+func selectCases(all []types.DebugJudgeCase, mode string) []types.DebugJudgeCase {
+	if mode != "run" {
+		out := make([]types.DebugJudgeCase, len(all))
+		copy(out, all)
+		return out
+	}
+	out := make([]types.DebugJudgeCase, 0, len(all))
+	for _, c := range all {
+		if c.IsPublic {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 func filterPublicCases(cases []types.DebugCaseResult) []types.DebugCaseResult {
@@ -99,6 +97,31 @@ func filterPublicCases(cases []types.DebugCaseResult) []types.DebugCaseResult {
 	return out
 }
 
+// SanitizeAndValidateResult enforces expected case counts for decisive verdicts and
+// strips hidden details/stdout for submit mode.
+func SanitizeAndValidateResult(result *types.ExecuteResponse, mode string, expectedCount int) {
+	if result == nil {
+		return
+	}
+	if result.Status == "ACCEPTED" || result.Status == "WRONG_ANSWER" {
+		if !judge.ValidateExpectedCount(result.TotalCount, expectedCount) || len(result.TestCases) != expectedCount {
+			result.Status = "RUNNER_ERROR"
+			result.PassedCount = 0
+			result.TestCases = nil
+			result.Stderr = "Invalid verdict count returned by sandbox runner."
+		}
+	}
+	if mode == "submit" {
+		result.Stdout = ""
+		result.TestCases = filterPublicCases(result.TestCases)
+	}
+}
+
+func buildCacheKey(problemID, lang, mode, code string) string {
+	sum := sha256.Sum256([]byte(problemID + ":" + lang + ":v3:" + mode + ":" + normalizeForCache(code)))
+	return "debug:cache:" + problemID + ":" + lang + ":v3:" + mode + ":" + hex.EncodeToString(sum[:])
+}
+
 func (s *DebugService) Execute(ctx context.Context, req types.DebugExecuteHTTPRequest) (*types.ExecuteResponse, int64, error) {
 	mode := strings.ToLower(strings.TrimSpace(req.Mode))
 	if mode != "run" && mode != "submit" {
@@ -108,7 +131,7 @@ func (s *DebugService) Execute(ctx context.Context, req types.DebugExecuteHTTPRe
 		return nil, 0, fmt.Errorf("%w: problemId is required", ErrInvalidInput)
 	}
 
-	problem, err := s.repo.GetProblemByID(ctx, req.ProblemID)
+	problem, err := s.repo.GetDebugVariant(ctx, req.ProblemID, req.Language)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -116,12 +139,17 @@ func (s *DebugService) Execute(ctx context.Context, req types.DebugExecuteHTTPRe
 		return nil, 0, ErrProblemNotFound
 	}
 	if !problem.IsActive {
-		return nil, 0, fmt.Errorf("%w: problem is inactive", ErrInvalidInput)
+		return nil, 0, fmt.Errorf("%w: problem or variant is inactive", ErrInvalidInput)
 	}
 
 	lang := *problem.Language
 	if err := guard.ValidateCode(lang, req.Code); err != nil {
 		return nil, 0, fmt.Errorf("%w: %v", ErrInvalidInput, err)
+	}
+
+	selectedCases := selectCases(problem.DebugConfig.Judge.Cases, mode)
+	if problem.DebugConfig.Judge.WorkerTemplate == "" || len(selectedCases) == 0 {
+		return nil, 0, fmt.Errorf("problem judge config missing for mode %s", mode)
 	}
 
 	userKey := strings.TrimSpace(req.UserID)
@@ -145,45 +173,32 @@ func (s *DebugService) Execute(ctx context.Context, req types.DebugExecuteHTTPRe
 		}
 	}
 
-	sum := sha256.Sum256([]byte(problem.ID + ":" + mode + ":" + normalizeForCache(req.Code)))
-	cacheKey := "debug:cache:" + problem.ID + ":" + mode + ":" + hex.EncodeToString(sum[:])
+	cacheKey := buildCacheKey(problem.ID, lang, mode, req.Code)
 
 	if s.redis != nil {
 		if raw, err := s.redis.Get(ctx, cacheKey).Result(); err == nil && raw != "" {
 			var cached types.ExecuteResponse
 			if err := json.Unmarshal([]byte(raw), &cached); err == nil {
 				cached.Cached = true
-				if mode == "submit" {
-					cached.TestCases = filterPublicCases(cached.TestCases)
+				SanitizeAndValidateResult(&cached, mode, len(selectedCases))
+				if cached.Status != "RUNNER_ERROR" {
+					return &cached, 0, nil
 				}
-				return &cached, 0, nil
 			}
 		}
 	}
 
-	template := problem.DebugConfig.Harness.RunTemplate
-	if mode == "submit" {
-		template = problem.DebugConfig.Harness.SubmitTemplate
-	}
-	if template == "" {
-		return nil, 0, fmt.Errorf("problem harness template missing for mode %s", mode)
-	}
-
-	nonce, err := randomNonce()
-	if err != nil {
-		return nil, 0, err
-	}
-
-	rendered := RenderHarnessTemplate(template, req.Code, nonce)
-
 	runnerReq := types.RunnerExecuteRequest{
-		JobID:         uuid.NewString(),
-		Language:      lang,
-		Filename:      problem.DebugConfig.Filename,
-		Source:        rendered,
-		Nonce:         nonce,
-		TimeLimitSec:  problem.TimeLimitSec,
-		MemoryLimitMb: problem.MemoryLimitMb,
+		JobID:          uuid.NewString(),
+		Language:       lang,
+		UserFilename:   problem.DebugConfig.Filename,
+		UserSource:     req.Code,
+		WorkerFilename: problem.DebugConfig.Judge.WorkerFilename,
+		WorkerSource:   problem.DebugConfig.Judge.WorkerTemplate,
+		Cases:          selectedCases,
+		SuppressStdout: mode == "submit",
+		TimeLimitSec:   problem.TimeLimitSec,
+		MemoryLimitMb:  problem.MemoryLimitMb,
 	}
 
 	payload, err := json.Marshal(runnerReq)
@@ -213,16 +228,22 @@ func (s *DebugService) Execute(ctx context.Context, req types.DebugExecuteHTTPRe
 	}
 	result.Cached = false
 
-	// Cache deterministic verdicts for 10m; never cache transient runner failures
+	// Validate BEFORE caching so tampered/corrupt verdicts are never cached.
+	if result.Status == "ACCEPTED" || result.Status == "WRONG_ANSWER" {
+		if !judge.ValidateExpectedCount(result.TotalCount, len(selectedCases)) || len(result.TestCases) != len(selectedCases) {
+			result.Status = "RUNNER_ERROR"
+			result.PassedCount = 0
+			result.TestCases = nil
+			result.Stderr = "Invalid verdict count returned by sandbox runner."
+		}
+	}
+
 	if s.redis != nil && result.Status != "RUNNER_ERROR" {
 		if encoded, err := json.Marshal(result); err == nil {
 			_ = s.redis.Set(ctx, cacheKey, encoded, 10*time.Minute).Err()
 		}
 	}
 
-	if mode == "submit" {
-		result.TestCases = filterPublicCases(result.TestCases)
-	}
-
+	SanitizeAndValidateResult(&result, mode, len(selectedCases))
 	return &result, 0, nil
 }

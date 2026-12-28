@@ -2,11 +2,7 @@ package runnerparse
 
 import (
 	"bytes"
-	"encoding/json"
-	"strings"
 	"sync"
-
-	"cosmodex/battle-arena/internal/types"
 )
 
 const (
@@ -52,28 +48,4 @@ func (l *LimitedBuffer) String() string {
 		out += "\n... [output truncated]"
 	}
 	return out
-}
-
-// ExtractVerdict scans stdout for "__CDX_<nonce>__:{...}", parses DebugVerdict, and strips the marker line from stdout.
-func ExtractVerdict(stdout, nonce string) (string, *types.DebugVerdict, bool) {
-	marker := "__CDX_" + nonce + "__:"
-	lines := strings.Split(stdout, "\n")
-	cleaned := make([]string, 0, len(lines))
-	var parsed *types.DebugVerdict
-
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, marker) && parsed == nil {
-			payload := strings.TrimPrefix(trimmed, marker)
-			var v types.DebugVerdict
-			if err := json.Unmarshal([]byte(payload), &v); err == nil && v.TotalCount > 0 {
-				parsed = &v
-				continue
-			}
-		}
-		cleaned = append(cleaned, line)
-	}
-
-	cleanedStdout := strings.TrimSpace(strings.Join(cleaned, "\n"))
-	return cleanedStdout, parsed, parsed != nil
 }

@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -14,17 +16,20 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
+	"cosmodex/battle-arena/internal/judge"
 	"cosmodex/battle-arena/internal/runnerparse"
 	"cosmodex/battle-arena/internal/types"
 )
 
 const (
-	sandboxUID = 65001
-	sandboxGID = 65001
-	runsBase   = "/tmp/runs"
+	sandboxUID        = 65001
+	sandboxGID        = 65001
+	runsBase          = "/tmp/runs"
+	maxReplyLineBytes = 64 * 1024
 )
 
 func envInt(key string, fallback int) int {
@@ -52,12 +57,12 @@ func (s *runnerServer) handleExecute(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req types.RunnerExecuteRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256*1024)).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512*1024)).Decode(&req); err != nil {
 		http.Error(w, "invalid request payload", http.StatusBadRequest)
 		return
 	}
 
-	if req.JobID == "" || req.Language == "" || req.Source == "" || req.Nonce == "" {
+	if req.JobID == "" || req.Language == "" || req.UserSource == "" || req.WorkerSource == "" || len(req.Cases) == 0 {
 		http.Error(w, "missing required execution fields", http.StatusBadRequest)
 		return
 	}
@@ -83,7 +88,7 @@ func (s *runnerServer) handleExecute(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
-func defaultFilename(lang string) string {
+func defaultUserFilename(lang string) string {
 	switch lang {
 	case "python":
 		return "solution.py"
@@ -98,17 +103,37 @@ func defaultFilename(lang string) string {
 	}
 }
 
+func defaultWorkerFilename(lang string) string {
+	switch lang {
+	case "python":
+		return "__cdx_worker.py"
+	case "javascript":
+		return "__cdx_worker.js"
+	case "java":
+		return "DebugWorker.java"
+	case "cpp":
+		return "__cdx_worker.cpp"
+	default:
+		return "__cdx_worker.txt"
+	}
+}
+
+func sandboxEnv(workDir string) []string {
+	return []string{
+		"PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+		"HOME=" + workDir,
+		"TMPDIR=" + workDir,
+		"LANG=C.UTF-8",
+	}
+}
+
 func runSubprocess(ctx context.Context, workDir string, bin string, args ...string) (string, string, bool, int, error) {
 	stdoutBuf := runnerparse.NewLimitedBuffer(runnerparse.MaxStdoutBytes)
 	stderrBuf := runnerparse.NewLimitedBuffer(runnerparse.MaxStderrBytes)
 
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = workDir
-	cmd.Env = []string{
-		"PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-		"HOME=/tmp",
-		"LANG=C.UTF-8",
-	}
+	cmd.Env = sandboxEnv(workDir)
 	cmd.Stdout = stdoutBuf
 	cmd.Stderr = stderrBuf
 	cmd.SysProcAttr = &syscall.SysProcAttr{
@@ -158,6 +183,175 @@ func runSubprocess(ctx context.Context, workDir string, bin string, args ...stri
 	return stdoutBuf.String(), stderrBuf.String(), timedOut, exitCode, waitErr
 }
 
+func runJudgedWorker(
+	ctx context.Context,
+	workDir string,
+	cases []types.DebugJudgeCase,
+	bin string,
+	args ...string,
+) ([]types.DebugCaseResult, int, string, string, bool, int, error) {
+	stdoutBuf := runnerparse.NewLimitedBuffer(runnerparse.MaxStdoutBytes)
+	stderrBuf := runnerparse.NewLimitedBuffer(runnerparse.MaxStderrBytes)
+
+	inR, inW, err := os.Pipe()
+	if err != nil {
+		return nil, 0, "", err.Error(), false, -1, err
+	}
+	protoR, protoW, err := os.Pipe()
+	if err != nil {
+		_ = inR.Close()
+		_ = inW.Close()
+		return nil, 0, "", err.Error(), false, -1, err
+	}
+
+	cmd := exec.Command(bin, args...)
+	cmd.Dir = workDir
+	cmd.Env = sandboxEnv(workDir)
+	cmd.Stdin = inR
+	cmd.Stdout = stdoutBuf
+	cmd.Stderr = stderrBuf
+	// ExtraFiles[0] is exposed to the child process as fd 3.
+	cmd.ExtraFiles = []*os.File{protoW}
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		Setpgid: true,
+		Credential: &syscall.Credential{
+			Uid: sandboxUID,
+			Gid: sandboxGID,
+		},
+	}
+
+	if err := cmd.Start(); err != nil {
+		_ = inR.Close()
+		_ = inW.Close()
+		_ = protoR.Close()
+		_ = protoW.Close()
+		return nil, 0, "", err.Error(), false, -1, err
+	}
+
+	// Close child ends in parent so EOF propagates cleanly on exit/crash.
+	_ = inR.Close()
+	_ = protoW.Close()
+
+	waitDone := make(chan error, 1)
+	go func() {
+		waitDone <- cmd.Wait()
+	}()
+
+	var timedOut atomic.Bool
+	stopWatch := make(chan struct{})
+	watchDone := make(chan struct{})
+	go func() {
+		defer close(watchDone)
+		select {
+		case <-ctx.Done():
+			timedOut.Store(true)
+			if cmd.Process != nil {
+				_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+			}
+		case <-stopWatch:
+		}
+	}()
+
+	scanner := bufio.NewScanner(protoR)
+	scanner.Buffer(make([]byte, 4096), maxReplyLineBytes)
+
+	results := make([]types.DebugCaseResult, 0, len(cases))
+	passed := 0
+	var protoErr error
+
+	for _, tc := range cases {
+		reqBytes, mErr := json.Marshal(types.WorkerRequest{
+			Action: tc.Action,
+			Input:  tc.Input,
+		})
+		if mErr != nil {
+			protoErr = mErr
+			break
+		}
+		reqBytes = append(reqBytes, '\n')
+		if _, wErr := inW.Write(reqBytes); wErr != nil {
+			protoErr = wErr
+			break
+		}
+
+		if !scanner.Scan() {
+			if sErr := scanner.Err(); sErr != nil {
+				protoErr = sErr
+			} else {
+				protoErr = io.EOF
+			}
+			break
+		}
+
+		line := scanner.Bytes()
+		var reply types.WorkerResponse
+		if uErr := json.Unmarshal(line, &reply); uErr != nil {
+			protoErr = fmt.Errorf("invalid worker reply JSON: %w", uErr)
+			break
+		}
+
+		if !reply.OK {
+			results = append(results, judge.BuildCaseResult(tc, false, "", strings.TrimSpace(reply.Error)))
+			continue
+		}
+
+		matched, formattedActual, cmpErr := judge.CompareValue(reply.Value, tc.Expected, tc.Tolerance)
+		if cmpErr != nil {
+			results = append(results, judge.BuildCaseResult(tc, false, "", cmpErr.Error()))
+			continue
+		}
+		if matched {
+			passed++
+			results = append(results, judge.BuildCaseResult(tc, true, formattedActual, ""))
+		} else {
+			// Value mismatches are represented by Expected vs Actual; reserve Error for actual runtime/parse errors.
+			results = append(results, judge.BuildCaseResult(tc, false, formattedActual, ""))
+		}
+	}
+
+	_ = inW.Close()
+	if protoErr != nil && cmd.Process != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+	waitErr := <-waitDone
+	close(stopWatch)
+	<-watchDone
+	_ = protoR.Close()
+
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		timedOut.Store(true)
+	}
+
+	exitCode := 0
+	if waitErr != nil {
+		var exitErr *exec.ExitError
+		if errors.As(waitErr, &exitErr) {
+			exitCode = exitErr.ExitCode()
+			if ws, ok := exitErr.Sys().(syscall.WaitStatus); ok && ws.Signaled() && ws.Signal() == syscall.SIGXCPU {
+				timedOut.Store(true)
+			}
+			if exitCode == 152 {
+				timedOut.Store(true)
+			}
+		} else {
+			exitCode = -1
+		}
+	}
+
+	if protoErr != nil {
+		return results, passed, stdoutBuf.String(), stderrBuf.String(), timedOut.Load(), exitCode, protoErr
+	}
+	return results, passed, stdoutBuf.String(), stderrBuf.String(), timedOut.Load(), exitCode, waitErr
+}
+
+func safeBaseName(raw, fallback string) string {
+	base := filepath.Base(strings.TrimSpace(raw))
+	if base == "" || base == "." || base == ".." {
+		return fallback
+	}
+	return base
+}
+
 func executeInSandbox(parentCtx context.Context, req types.RunnerExecuteRequest) types.ExecuteResponse {
 	start := time.Now()
 
@@ -170,42 +364,55 @@ func executeInSandbox(parentCtx context.Context, req types.RunnerExecuteRequest)
 	_ = os.Chown(jobDir, 0, sandboxGID)
 	_ = os.Chmod(jobDir, 0o770)
 
-	filename := filepath.Base(req.Filename)
-	if filename == "" || filename == "." || filename == ".." {
-		filename = defaultFilename(req.Language)
+	userFile := safeBaseName(req.UserFilename, defaultUserFilename(req.Language))
+	workerFile := safeBaseName(req.WorkerFilename, defaultWorkerFilename(req.Language))
+	if userFile == workerFile {
+		return types.ExecuteResponse{Status: "RUNNER_ERROR", Stderr: "user and worker filenames must differ", ExecTimeMs: time.Since(start).Milliseconds()}
 	}
-	srcPath := filepath.Join(jobDir, filename)
-	if err := os.WriteFile(srcPath, []byte(req.Source), 0o644); err != nil {
+
+	userPath := filepath.Join(jobDir, userFile)
+	if err := os.WriteFile(userPath, []byte(req.UserSource), 0o644); err != nil {
 		return types.ExecuteResponse{Status: "RUNNER_ERROR", Stderr: err.Error(), ExecTimeMs: time.Since(start).Milliseconds()}
 	}
-	_ = os.Chown(srcPath, sandboxUID, sandboxGID)
+	_ = os.Chown(userPath, sandboxUID, sandboxGID)
+
+	workerPath := filepath.Join(jobDir, workerFile)
+	if err := os.WriteFile(workerPath, []byte(req.WorkerSource), 0o644); err != nil {
+		return types.ExecuteResponse{Status: "RUNNER_ERROR", Stderr: err.Error(), ExecTimeMs: time.Since(start).Milliseconds()}
+	}
+	_ = os.Chown(workerPath, sandboxUID, sandboxGID)
 
 	cpuLimit := fmt.Sprintf("%d:%d", req.TimeLimitSec, req.TimeLimitSec+1)
 	compileTimeout := 6 * time.Second
 	runTimeout := time.Duration(req.TimeLimitSec)*time.Second + 500*time.Millisecond
 
-	var stdout, stderr string
-	var timedOut bool
-	var exitCode int
-	var runErr error
+	var (
+		results  []types.DebugCaseResult
+		passed   int
+		stdout   string
+		stderr   string
+		timedOut bool
+		exitCode int
+		runErr   error
+	)
 
 	switch req.Language {
 	case "python":
 		ctx, cancel := context.WithTimeout(parentCtx, runTimeout)
 		defer cancel()
-		stdout, stderr, timedOut, exitCode, runErr = runSubprocess(
-			ctx, jobDir,
+		results, passed, stdout, stderr, timedOut, exitCode, runErr = runJudgedWorker(
+			ctx, jobDir, req.Cases,
 			"prlimit", "--cpu="+cpuLimit, "--fsize=16777216", "--nofile=64", "--nproc=24",
-			"--", "python3", "-I", "-B", filename,
+			"--", "python3", "-I", "-B", workerFile,
 		)
 
 	case "javascript":
 		ctx, cancel := context.WithTimeout(parentCtx, runTimeout)
 		defer cancel()
-		stdout, stderr, timedOut, exitCode, runErr = runSubprocess(
-			ctx, jobDir,
+		results, passed, stdout, stderr, timedOut, exitCode, runErr = runJudgedWorker(
+			ctx, jobDir, req.Cases,
 			"prlimit", "--cpu="+cpuLimit, "--fsize=16777216", "--nofile=64", "--nproc=24",
-			"--", "node", "--max-old-space-size=96", filename,
+			"--", "node", "--max-old-space-size=96", workerFile,
 		)
 
 	case "java":
@@ -213,7 +420,7 @@ func executeInSandbox(parentCtx context.Context, req types.RunnerExecuteRequest)
 		_, compErrOut, compTimedOut, compCode, compErr := runSubprocess(
 			compCtx, jobDir,
 			"prlimit", "--cpu=6:7", "--fsize=33554432", "--nofile=128", "--nproc=64",
-			"--", "javac", "-J-Xmx128m", "-J-XX:ActiveProcessorCount=1", filename,
+			"--", "javac", "-J-Xmx128m", "-J-XX:ActiveProcessorCount=1", userFile, workerFile,
 		)
 		compCancel()
 		if compTimedOut {
@@ -233,12 +440,13 @@ func executeInSandbox(parentCtx context.Context, req types.RunnerExecuteRequest)
 			}
 		}
 
+		workerClass := strings.TrimSuffix(workerFile, ".java")
 		ctx, cancel := context.WithTimeout(parentCtx, runTimeout)
 		defer cancel()
-		stdout, stderr, timedOut, exitCode, runErr = runSubprocess(
-			ctx, jobDir,
+		results, passed, stdout, stderr, timedOut, exitCode, runErr = runJudgedWorker(
+			ctx, jobDir, req.Cases,
 			"prlimit", "--cpu="+cpuLimit, "--fsize=16777216", "--nofile=128", "--nproc=64",
-			"--", "java", "-Xmx128m", "-XX:MaxMetaspaceSize=64m", "-XX:ActiveProcessorCount=1", "DebugHarness",
+			"--", "java", "--add-opens=java.base/java.io=ALL-UNNAMED", "-Xmx128m", "-XX:MaxMetaspaceSize=64m", "-XX:ActiveProcessorCount=1", workerClass,
 		)
 
 	case "cpp":
@@ -246,7 +454,7 @@ func executeInSandbox(parentCtx context.Context, req types.RunnerExecuteRequest)
 		_, compErrOut, compTimedOut, compCode, compErr := runSubprocess(
 			compCtx, jobDir,
 			"prlimit", "--cpu=6:7", "--fsize=33554432", "--nofile=64", "--nproc=24",
-			"--", "g++", "-O0", "-std=c++17", filename, "-o", "runner",
+			"--", "g++", "-O0", "-std=c++17", workerFile, "-o", "runner",
 		)
 		compCancel()
 		if compTimedOut {
@@ -268,8 +476,8 @@ func executeInSandbox(parentCtx context.Context, req types.RunnerExecuteRequest)
 
 		ctx, cancel := context.WithTimeout(parentCtx, runTimeout)
 		defer cancel()
-		stdout, stderr, timedOut, exitCode, runErr = runSubprocess(
-			ctx, jobDir,
+		results, passed, stdout, stderr, timedOut, exitCode, runErr = runJudgedWorker(
+			ctx, jobDir, req.Cases,
 			"prlimit", "--cpu="+cpuLimit, "--fsize=16777216", "--nofile=64", "--nproc=16",
 			"--", "./runner",
 		)
@@ -283,44 +491,49 @@ func executeInSandbox(parentCtx context.Context, req types.RunnerExecuteRequest)
 	}
 
 	elapsed := time.Since(start).Milliseconds()
+	outStdout := strings.TrimSpace(stdout)
+	if req.SuppressStdout {
+		outStdout = ""
+	}
+	outStderr := strings.TrimSpace(stderr)
 
 	if timedOut {
 		return types.ExecuteResponse{
 			Status:     "TLE",
-			Stdout:     stdout,
-			Stderr:     stderr,
+			Stdout:     outStdout,
+			Stderr:     outStderr,
 			TimedOut:   true,
 			ExecTimeMs: elapsed,
 		}
 	}
 
-	cleanedStdout, verdict, ok := runnerparse.ExtractVerdict(stdout, req.Nonce)
-	if !ok {
-		errMsg := strings.TrimSpace(stderr)
+	if len(results) != len(req.Cases) {
+		errMsg := outStderr
 		if errMsg == "" && runErr != nil {
-			errMsg = fmt.Sprintf("process exited with status %d (%v)", exitCode, runErr)
+			errMsg = fmt.Sprintf("worker stopped before completing tests (exit %d: %v)", exitCode, runErr)
 		}
 		return types.ExecuteResponse{
 			Status:     "RUNTIME_ERROR",
-			Stdout:     cleanedStdout,
+			TotalCount: len(req.Cases),
+			Stdout:     outStdout,
 			Stderr:     errMsg,
 			ExecTimeMs: elapsed,
 		}
 	}
 
 	status := "WRONG_ANSWER"
-	if verdict.PassedCount == verdict.TotalCount && verdict.TotalCount > 0 {
+	if passed == len(req.Cases) && len(req.Cases) > 0 {
 		status = "ACCEPTED"
 	}
 
 	return types.ExecuteResponse{
 		Status:      status,
-		PassedCount: verdict.PassedCount,
-		TotalCount:  verdict.TotalCount,
-		Stdout:      cleanedStdout,
-		Stderr:      strings.TrimSpace(stderr),
+		PassedCount: passed,
+		TotalCount:  len(req.Cases),
+		Stdout:      outStdout,
+		Stderr:      outStderr,
 		ExecTimeMs:  elapsed,
-		TestCases:   verdict.Cases,
+		TestCases:   results,
 	}
 }
 

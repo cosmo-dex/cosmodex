@@ -85,8 +85,9 @@ services:
       DATABASE_URL: postgresql://postgres:YourStrongLocalPassword2024@db:5432/postgres
       REDIS_URL: redis://redis:6379
       RUNNER_SOCKET_PATH: /var/run/cdx/runner.sock
-      JWT_SECRET: ${JWT_SECRET:-replace-with-at-least-32-char-shared-jwt-secret}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me}
       ENABLE_DEBUG_EXECUTE_HTTP: ${ENABLE_DEBUG_EXECUTE_HTTP:-false}
+      DEBUG_EXECUTE_SECRET: ${DEBUG_EXECUTE_SECRET:-}
       DEBUG_MATCH_DURATION_SEC: ${DEBUG_MATCH_DURATION_SEC:-600}
     volumes:
       - runner_sock:/var/run/cdx

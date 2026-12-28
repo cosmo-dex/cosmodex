@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"log"
@@ -72,12 +73,13 @@ func main() {
 	rdb := redis.NewClient(opt)
 	defer rdb.Close()
 
-	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
-	if jwtSecret == "" {
-		if strings.EqualFold(os.Getenv("NODE_ENV"), "production") || strings.EqualFold(os.Getenv("APP_ENV"), "production") {
-			log.Fatal("JWT_SECRET is required in production")
-		}
-		jwtSecret = "secret"
+	isProd := strings.EqualFold(os.Getenv("NODE_ENV"), "production") || strings.EqualFold(os.Getenv("APP_ENV"), "production")
+	rawJWTSecret := os.Getenv("JWT_SECRET")
+	jwtSecret, err := auth.ValidateJWTSecret(rawJWTSecret, isProd)
+	if err != nil {
+		log.Fatalf("invalid JWT_SECRET configuration: %v", err)
+	}
+	if strings.TrimSpace(rawJWTSecret) == "" && !isProd {
 		log.Printf("warning: JWT_SECRET unset, using development fallback matching /api/battle/token")
 	}
 
@@ -152,7 +154,18 @@ func main() {
 			return
 		}
 
-		prob, err := repo.GetProblemByID(r.Context(), rawID)
+		langParam := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("lang")))
+		var prob *types.ProblemRecord
+		var err error
+		if langParam != "" {
+			if _, ok := arena.NormalizeLanguage(langParam); !ok || langParam == "any" {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid language"})
+				return
+			}
+			prob, err = repo.GetDebugVariant(r.Context(), rawID, langParam)
+		} else {
+			prob, err = repo.GetProblemByID(r.Context(), rawID)
+		}
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Database error"})
 			return
@@ -165,14 +178,37 @@ func main() {
 	})
 
 	if strings.EqualFold(os.Getenv("ENABLE_DEBUG_EXECUTE_HTTP"), "true") {
+		debugExecSecret := strings.TrimSpace(os.Getenv("DEBUG_EXECUTE_SECRET"))
+		if debugExecSecret == "" {
+			log.Printf("warning: ENABLE_DEBUG_EXECUTE_HTTP=true but DEBUG_EXECUTE_SECRET is unset; /api/debug/execute will fail closed (503)")
+		}
 		mux.HandleFunc("/api/debug/execute", func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodPost {
 				writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "Method not allowed"})
 				return
 			}
+			if debugExecSecret == "" {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "DEBUG_EXECUTE_SECRET is not configured"})
+				return
+			}
+			providedKey := strings.TrimSpace(r.Header.Get("X-Debug-Execute-Key"))
+			if providedKey == "" {
+				authHdr := strings.TrimSpace(r.Header.Get("Authorization"))
+				if strings.HasPrefix(authHdr, "Bearer ") {
+					providedKey = strings.TrimSpace(strings.TrimPrefix(authHdr, "Bearer "))
+				}
+			}
+			if len(providedKey) != len(debugExecSecret) || subtle.ConstantTimeCompare([]byte(providedKey), []byte(debugExecSecret)) != 1 {
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Unauthorized"})
+				return
+			}
 			var req types.DebugExecuteHTTPRequest
 			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128*1024)).Decode(&req); err != nil {
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON body"})
+				return
+			}
+			if strings.TrimSpace(req.UserID) == "" {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "userId is required"})
 				return
 			}
 

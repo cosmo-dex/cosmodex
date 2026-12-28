@@ -29,6 +29,7 @@ type MatchCreateParams struct {
 	MatchID   string
 	EventID   *string
 	ProblemID string
+	VariantID *string
 	Language  string
 	Player1ID string
 	Player2ID string
@@ -124,14 +125,14 @@ func (r *MatchRepo) CreateMatch(ctx context.Context, p MatchCreateParams) error 
 
 	const sql = `
 		INSERT INTO battle_matches (
-			id, event_id, problem_id, mode, language, player1_id, player2_id,
+			id, event_id, problem_id, variant_id, mode, language, player1_id, player2_id,
 			status, started_at, player1_score, player2_score, metadata_json
 		) VALUES (
-			$1::uuid, $2::uuid, $3::uuid, 'debug', $4, $5::uuid, $6::uuid,
-			'IN_PROGRESS', NOW(), 0, 0, $7::jsonb
+			$1::uuid, $2::uuid, $3::uuid, $4::uuid, 'debug', $5, $6::uuid, $7::uuid,
+			'IN_PROGRESS', NOW(), 0, 0, $8::jsonb
 		)
 	`
-	_, err := r.pool.Exec(ctx, sql, p.MatchID, p.EventID, p.ProblemID, p.Language, p.Player1ID, p.Player2ID, metaBytes)
+	_, err := r.pool.Exec(ctx, sql, p.MatchID, p.EventID, p.ProblemID, p.VariantID, p.Language, p.Player1ID, p.Player2ID, metaBytes)
 	return err
 }
 
