@@ -208,25 +208,37 @@ function aggregateIndividualLeaderboard(
     const p1 = participants.get(match.player1_id);
     const p2 = participants.get(match.player2_id);
 
-    if (!p1 || !p2 || match.player1_id === match.player2_id) {
+    if ((!p1 && !p2) || match.player1_id === match.player2_id) {
       return;
     }
 
     if (match.winner_id === match.player1_id) {
-      p1.wins++;
-      p1[mode].wins++;
-      p2.losses++;
-      p2[mode].losses++;
+      if (p1) {
+        p1.wins++;
+        p1[mode].wins++;
+      }
+      if (p2) {
+        p2.losses++;
+        p2[mode].losses++;
+      }
     } else if (match.winner_id === match.player2_id) {
-      p2.wins++;
-      p2[mode].wins++;
-      p1.losses++;
-      p1[mode].losses++;
+      if (p2) {
+        p2.wins++;
+        p2[mode].wins++;
+      }
+      if (p1) {
+        p1.losses++;
+        p1[mode].losses++;
+      }
     } else if (!match.winner_id) {
-      p1.draws++;
-      p1[mode].draws++;
-      p2.draws++;
-      p2[mode].draws++;
+      if (p1) {
+        p1.draws++;
+        p1[mode].draws++;
+      }
+      if (p2) {
+        p2.draws++;
+        p2[mode].draws++;
+      }
     }
   };
 

@@ -538,7 +538,7 @@ export default function EventBattlePage() {
                       <div className="flex items-center gap-3 sm:gap-4 text-white/70 shrink-0">
                         <span>{entry.wins}W - {entry.draws}D - {entry.losses}L</span>
                         <span className="font-mono text-[#FF758C] font-bold">
-                          {Math.round(entry.winRate * 100)}% Win Rate
+                          {Math.round(entry.winRate)}% Win Rate
                         </span>
                       </div>
                     </div>

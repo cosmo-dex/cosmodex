@@ -309,7 +309,7 @@ export default function EventBattleArenaSection({
                         <span className="text-emerald-400 font-bold">{entry.wins}W</span>
                         <span className="text-amber-300">{entry.draws}D</span>
                         <span className="text-rose-400">{entry.losses}L</span>
-                        <span className="text-white/40">({Math.round(entry.winRate * 100)}%)</span>
+                        <span className="text-white/40">({Math.round(entry.winRate)}%)</span>
                       </div>
                     </div>
                   );

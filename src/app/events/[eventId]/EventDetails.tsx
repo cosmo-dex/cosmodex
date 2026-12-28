@@ -450,14 +450,10 @@ export default function EventDetailPage({ preview }: { preview?: { title: string
   useEffect(() => {
     let ignore = false;
     if (activeTab === 'leaderboard') {
-      if (battleLeaderboardData) {
-        // Data already loaded from EventBattleContext, avoid duplicate request
-        return;
-      }
       if (refreshEventLeaderboard) {
         refreshEventLeaderboard();
       } else if (eventId) {
-        fetch(`/api/events/${eventId}/battle-leaderboard`)
+        fetch(`/api/events/${eventId}/battle-leaderboard`, { cache: 'no-store' })
           .then((r) => (r.ok ? r.json() : null))
           .then((data) => {
             if (!ignore && data && Array.isArray(data.leaderboard)) {
@@ -475,7 +471,7 @@ export default function EventDetailPage({ preview }: { preview?: { title: string
     return () => {
       ignore = true;
     };
-  }, [activeTab, battleLeaderboardData, eventId, refreshEventLeaderboard]);
+  }, [activeTab, eventId, refreshEventLeaderboard]);
 
   useEffect(() => {
     fetch('/api/user/profile')

@@ -111,12 +111,61 @@ async function queryEventDetailFromDatabase(
     }
   }
 
+  const lbRaw = await prisma.event_leaderboard
+    .findMany({
+      where: { event_id: event.id },
+      orderBy: [{ score: 'desc' }, { updated_at: 'asc' }],
+      take: 100,
+      include: { users: { select: { username: true, avatar_url: true } } },
+    })
+    .catch(() => []);
+
+  let leaderboard = (lbRaw || []).map((entry, idx) => {
+    const meta = (entry.metadata_json as Record<string, unknown>) || {};
+    return {
+      rank: entry.rank ?? idx + 1,
+      score: entry.score,
+      username: entry.users?.username || 'Participant',
+      avatar_url: entry.users?.avatar_url || null,
+      totalTimeSeconds: typeof meta.totalTimeSeconds === 'number' ? meta.totalTimeSeconds : undefined,
+      correctCount: typeof meta.correctCount === 'number' ? meta.correctCount : undefined,
+    };
+  });
+
+  if (leaderboard.length === 0) {
+    try {
+      const submittedRegs = await prisma.event_registrations.findMany({
+        where: {
+          event_id: event.id,
+          submission_url: { not: null },
+          status: { notIn: ['disqualified', 'withdrawn'] },
+        },
+        include: { users: { select: { username: true, avatar_url: true } } },
+        take: 50,
+      });
+      if (submittedRegs.length > 0) {
+        leaderboard = submittedRegs.map((reg, idx) => {
+          const details = (reg.submission_details_json as Record<string, unknown>) || {};
+          return {
+            rank: idx + 1,
+            score: 100,
+            username: reg.users?.username || 'Participant',
+            avatar_url: reg.users?.avatar_url || null,
+            totalTimeSeconds: typeof details.totalTimeSeconds === 'number' ? details.totalTimeSeconds : undefined,
+            correctCount: undefined,
+          };
+        });
+      }
+    } catch { }
+  }
+
   return {
     status: 200,
     data: {
       success: true,
       event: sanitizedEvent,
       userRegistration,
+      leaderboard,
     },
   };
 }
