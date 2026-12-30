@@ -1,12 +1,17 @@
 import type { DebugVariantSeed } from './types';
 
-const PY_WORKER = `import json
+const PY_WORKER = `import io
+import json
 import os
 import sys
 import traceback
 
 sys.path.insert(0, os.getcwd())
-_proto = os.fdopen(3, "w", encoding="utf-8", buffering=1)
+_proto_fd = os.dup(3)
+os.close(3)
+_proto = os.fdopen(_proto_fd, "w", encoding="utf-8", buffering=1)
+_stdin = sys.stdin
+sys.stdin = io.StringIO()
 
 import rate_limiter as _mod
 
@@ -69,13 +74,14 @@ def _dispatch(action, inp):
 
 
 def _main():
-    for line in sys.stdin:
+    for line in _stdin:
         line = line.strip()
         if not line:
             continue
         req = json.loads(line)
+        req_id = req.get("id", "")
         try:
-            _send({"ok": True, "value": _dispatch(req["action"], req.get("input") or {})})
+            _send({"id": req_id, "ok": True, "value": _dispatch(req["action"], req.get("input") or {})})
         except Exception as exc:
             frames = [f for f in traceback.extract_tb(exc.__traceback__) if "__cdx_worker" not in f.filename]
             if frames:
@@ -89,7 +95,7 @@ def _main():
                 short_err = "\\n".join(formatted)
             else:
                 short_err = f"{type(exc).__name__}: {exc}"
-            _send({"ok": False, "error": short_err})
+            _send({"id": req_id, "ok": False, "error": short_err})
 
 
 if __name__ == "__main__":
@@ -199,9 +205,10 @@ class DebugWorker {
     while ((line = in.readLine()) != null) {
       line = line.trim();
       if (line.isEmpty()) continue;
+      String reqId = extractString(line, "id", "");
       String action = extractString(line, "action", "");
       try {
-        proto.write("{\\"ok\\":true,\\"value\\":" + dispatch(action, line) + "}\\n");
+        proto.write("{\\"id\\":\\"" + esc(reqId) + "\\",\\"ok\\":true,\\"value\\":" + dispatch(action, line) + "}\\n");
       } catch (Throwable t) {
         StringWriter sw = new StringWriter();
         t.printStackTrace(new PrintWriter(sw));
@@ -215,7 +222,7 @@ class DebugWorker {
           sb.append(i == 0 ? ln.trim() : ln);
           kept++;
         }
-        proto.write("{\\"ok\\":false,\\"error\\":\\"" + esc(sb.toString()) + "\\"}\\n");
+        proto.write("{\\"id\\":\\"" + esc(reqId) + "\\",\\"ok\\":false,\\"error\\":\\"" + esc(sb.toString()) + "\\"}\\n");
       }
       proto.flush();
     }
@@ -232,11 +239,29 @@ const CPP_WORKER = `#include "rate_limiter.cpp"
 #include <vector>
 
 namespace cdx_worker {
+  static int& protoFd() {
+    static int fd = -1;
+    return fd;
+  }
+
+  static void initProtoFd() {
+    if (protoFd() < 0) {
+      int duped = ::dup(3);
+      if (duped >= 0) {
+        ::close(3);
+        protoFd() = duped;
+      } else {
+        protoFd() = 3;
+      }
+    }
+  }
+
   static void writeReply(const std::string& line) {
+    int fd = protoFd() >= 0 ? protoFd() : 3;
     std::string out = line + "\\n";
     ssize_t off = 0, len = static_cast<ssize_t>(out.size());
     while (off < len) {
-      ssize_t w = ::write(3, out.data() + off, static_cast<std::size_t>(len - off));
+      ssize_t w = ::write(fd, out.data() + off, static_cast<std::size_t>(len - off));
       if (w <= 0) break;
       off += w;
     }
@@ -352,16 +377,18 @@ namespace cdx_worker {
 }
 
 int main() {
+  cdx_worker::initProtoFd();
   std::string line;
   while (std::getline(std::cin, line)) {
     if (line.empty()) continue;
+    std::string reqId = cdx_worker::getString(line, "id");
     try {
       std::string action = cdx_worker::getString(line, "action");
-      cdx_worker::writeReply("{\\"ok\\":true,\\"value\\":" + cdx_worker::dispatch(action, line) + "}");
+      cdx_worker::writeReply("{\\"id\\":\\"" + cdx_worker::escJson(reqId) + "\\",\\"ok\\":true,\\"value\\":" + cdx_worker::dispatch(action, line) + "}");
     } catch (const std::exception& e) {
-      cdx_worker::writeReply("{\\"ok\\":false,\\"error\\":\\"" + cdx_worker::escJson(e.what()) + "\\"}");
+      cdx_worker::writeReply("{\\"id\\":\\"" + cdx_worker::escJson(reqId) + "\\",\\"ok\\":false,\\"error\\":\\"" + cdx_worker::escJson(e.what()) + "\\"}");
     } catch (...) {
-      cdx_worker::writeReply("{\\"ok\\":false,\\"error\\":\\"Unknown exception\\"}");
+      cdx_worker::writeReply("{\\"id\\":\\"" + cdx_worker::escJson(reqId) + "\\",\\"ok\\":false,\\"error\\":\\"Unknown exception\\"}");
     }
   }
   return 0;

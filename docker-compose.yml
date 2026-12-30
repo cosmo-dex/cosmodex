@@ -56,7 +56,7 @@ services:
       RUNNER_SOCKET_PATH: /var/run/cdx/runner.sock
       RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-4}
     tmpfs:
-      - /tmp/runs:rw,nosuid,nodev,exec,size=128m,mode=1777
+      - /tmp/runs:rw,nosuid,nodev,exec,size=128m,mode=0711
     volumes:
       - runner_sock:/var/run/cdx
     healthcheck:

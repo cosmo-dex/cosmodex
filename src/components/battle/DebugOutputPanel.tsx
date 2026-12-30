@@ -37,7 +37,7 @@ export default function DebugOutputPanel({
 
   // Track user's explicit tab selection per result identity without useEffect state resets.
   const resultKey = activeResult
-    ? `${isSubmit ? 'sub' : 'run'}:${activeResult.status}:${activeResult.passedCount}:${activeResult.totalCount}:${activeResult.execTimeMs}:${activeResult.stdout?.length ?? 0}:${activeResult.stderr?.length ?? 0}:${activeResult.compileError?.length ?? 0}`
+    ? `${isSubmit ? 'sub' : 'run'}:${activeResult.status}:${activeResult.passedCount}:${activeResult.totalCount}:${activeResult.execTimeMs}:${activeResult.peakMemoryKb ?? 0}:${activeResult.stdout?.length ?? 0}:${activeResult.stderr?.length ?? 0}:${activeResult.compileError?.length ?? 0}`
     : 'empty';
   const [tabState, setTabState] = useState<{ key: string; tab: string }>({ key: 'empty', tab: 'console' });
 
@@ -92,9 +92,11 @@ export default function DebugOutputPanel({
     : isSubmit
       ? execResult?.status === 'ACCEPTED'
         ? `Accepted${execResult.cached ? ' (cached)' : ''}`
-        : isNoticeOnly
-          ? 'Notice'
-          : (execResult?.status || 'FAILED').replace(/_/g, ' ')
+        : execResult?.status === 'MEMORY_LIMIT_EXCEEDED' || execResult?.status === 'MLE'
+          ? 'Memory Limit Exceeded'
+          : isNoticeOnly
+            ? 'Notice'
+            : (execResult?.status || 'FAILED').replace(/_/g, ' ')
       : formatRunStatusBadge(activeResult, true, runCooldownSec);
 
   return (
@@ -173,6 +175,11 @@ export default function DebugOutputPanel({
               {activeResult.execTimeMs}ms
             </span>
           ) : null}
+          {activeResult?.peakMemoryKb ? (
+            <span className="whitespace-nowrap text-zinc-500">
+              {(activeResult.peakMemoryKb / 1024).toFixed(1)}MB
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -194,6 +201,18 @@ export default function DebugOutputPanel({
           <div className="p-3.5 space-y-2 overflow-y-auto">
             <div className="rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2 text-xs font-mono text-rose-200">
               Time Limit Exceeded ({activeResult.execTimeMs ?? 4000}ms)
+            </div>
+            {hasRuntimeStderr && (
+              <pre className="rounded-lg border border-white/10 bg-black/50 p-3 text-[11px] font-mono text-zinc-300 whitespace-pre-wrap break-words">
+                {activeResult.stderr}
+              </pre>
+            )}
+          </div>
+        ) : activeResult.status === 'MEMORY_LIMIT_EXCEEDED' || activeResult.status === 'MLE' ? (
+          <div className="p-3.5 space-y-2 overflow-y-auto">
+            <div className="rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2 text-xs font-mono text-rose-200">
+              Memory Limit Exceeded
+              {activeResult.peakMemoryKb ? ` (${(activeResult.peakMemoryKb / 1024).toFixed(1)} MB)` : ''}
             </div>
             {hasRuntimeStderr && (
               <pre className="rounded-lg border border-white/10 bg-black/50 p-3 text-[11px] font-mono text-zinc-300 whitespace-pre-wrap break-words">

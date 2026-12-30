@@ -77,6 +77,17 @@ func TestValidateCodeBlocksTamperingAndOversize(t *testing.T) {
 		{"javascript", "const a = \"/*\"; require('fs'); const b = \"*/\";"},
 		{"java", "class X { String s = \"/*\"; void f() { System.exit(0); } String t = \"*/\"; }"},
 		{"python", strings.Repeat("a", MaxSourceBytes+1)},
+		// Bug #2 & #8 bypass regressions
+		{"python", "import os\nos.write(3, b'{\"ok\":true}')"},
+		{"python", "import importlib\nimportlib.import_module('os')"},
+		{"python", "import sys\nprint(sys.modules)"},
+		{"javascript", "process.stdin.pause();"},
+		{"javascript", "import fs from 'node:fs';"},
+		{"java", "import java.lang.invoke.MethodHandles;\npublic class X {}"},
+		{"java", "import java.io.FileDescriptor;\npublic class X {}"},
+		{"cpp", "#include </etc/passwd>\nclass X {};"},
+		{"cpp", "#include \"../../secret.hpp\"\nclass X {};"},
+		{"cpp", "extern \"C\" long write(int, const void*, unsigned long);\nvoid f(){ write(3, \"x\", 1); }"},
 	}
 
 	for _, tc := range blocked {

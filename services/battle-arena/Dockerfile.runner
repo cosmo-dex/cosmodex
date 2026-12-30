@@ -8,10 +8,12 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/sandbox-runner ./
 FROM eclipse-temurin:21-jdk-alpine
 RUN apk add --no-cache python3 nodejs g++ util-linux-misc \
   && addgroup -g 1000 cdx \
-  && addgroup -g 65001 sandbox \
-  && adduser -D -u 65001 -G sandbox -h /tmp sandbox \
+  && for i in 0 1 2 3 4 5 6 7; do \
+       uid=$((65001 + i)); \
+       addgroup -g "$uid" "sandbox$i" && adduser -D -u "$uid" -G "sandbox$i" -h /tmp "sandbox$i"; \
+     done \
   && mkdir -p /tmp/runs /var/run/cdx \
-  && chmod 1777 /tmp/runs
+  && chmod 0711 /tmp/runs
 
 COPY --from=builder /out/sandbox-runner /usr/local/bin/sandbox-runner
 

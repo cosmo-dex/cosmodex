@@ -86,11 +86,13 @@ type RunnerExecuteRequest struct {
 }
 
 type WorkerRequest struct {
+	ID     string          `json:"id"`
 	Action string          `json:"action"`
 	Input  json.RawMessage `json:"input"`
 }
 
 type WorkerResponse struct {
+	ID    string          `json:"id,omitempty"`
 	OK    bool            `json:"ok"`
 	Value json.RawMessage `json:"value,omitempty"`
 	Error string          `json:"error,omitempty"`
@@ -107,16 +109,19 @@ type DebugCaseResult struct {
 }
 
 type ExecuteResponse struct {
-	Status       string            `json:"status"`
-	PassedCount  int               `json:"passedCount"`
-	TotalCount   int               `json:"totalCount"`
-	Stdout       string            `json:"stdout,omitempty"`
-	Stderr       string            `json:"stderr,omitempty"`
-	CompileError string            `json:"compileError,omitempty"`
-	TimedOut     bool              `json:"timedOut"`
-	ExecTimeMs   int64             `json:"execTimeMs"`
-	Cached       bool              `json:"cached"`
-	TestCases    []DebugCaseResult `json:"testCases,omitempty"`
+	Status        string            `json:"status"`
+	PassedCount   int               `json:"passedCount"`
+	TotalCount    int               `json:"totalCount"`
+	Stdout        string            `json:"stdout,omitempty"`
+	Stderr        string            `json:"stderr,omitempty"`
+	CompileError  string            `json:"compileError,omitempty"`
+	TimedOut      bool              `json:"timedOut"`
+	ExecTimeMs    int64             `json:"execTimeMs"`
+	PeakMemoryKb  int64             `json:"peakMemoryKb,omitempty"`
+	TimeLimitSec  int               `json:"timeLimitSec,omitempty"`
+	MemoryLimitMb int               `json:"memoryLimitMb,omitempty"`
+	Cached        bool              `json:"cached"`
+	TestCases     []DebugCaseResult `json:"testCases,omitempty"`
 }
 
 type DebugExecuteHTTPRequest struct {

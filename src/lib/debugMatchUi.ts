@@ -7,6 +7,7 @@ export interface DebugRunResultState {
   compileError?: string;
   timedOut?: boolean;
   execTimeMs?: number;
+  peakMemoryKb?: number;
   cached?: boolean;
   cooldown?: boolean;
   retryAfterSec?: number;
@@ -62,6 +63,9 @@ export function formatRunStatusBadge(
 ): string {
   if (runResult.timedOut) {
     return isDebug ? 'Time Limit Exceeded' : '⏱ TLE';
+  }
+  if (runResult.status === 'MEMORY_LIMIT_EXCEEDED' || runResult.status === 'MLE') {
+    return isDebug ? 'Memory Limit Exceeded' : 'MLE';
   }
   const hasVerdicts = (runResult.testCases?.length ?? 0) > 0;
   if (runResult.cooldown && !hasVerdicts) {

@@ -174,6 +174,19 @@ test('ActiveMatchView prevents Lenis from hijacking scroll and omits Failure Log
   assert.match(outputPanelSrc, /Runtime Error/);
 });
 
+test('formatRunStatusBadge handles Memory Limit Exceeded and DebugOutputPanel renders limits', () => {
+  assert.equal(formatRunStatusBadge({ status: 'MEMORY_LIMIT_EXCEEDED' }, true, 0), 'Memory Limit Exceeded');
+  assert.equal(formatRunStatusBadge({ status: 'MLE' }, false, 0), 'MLE');
+
+  const activeViewSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/battle/ActiveMatchView.tsx'), 'utf8');
+  assert.match(activeViewSrc, /timeLimitSec/);
+  assert.match(activeViewSrc, /memoryLimitMb/);
+
+  const outputPanelSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/battle/DebugOutputPanel.tsx'), 'utf8');
+  assert.match(outputPanelSrc, /Memory Limit Exceeded/);
+  assert.match(outputPanelSrc, /peakMemoryKb/);
+});
+
 test('formatRuntimeError expands flattened tracebacks and strips sandbox/worker frames', () => {
   const jsRaw =
     "TypeError: Cannot read properties of undefined (reading 'type') |     at Object.applyCoupon (/tmp/runs/d0e88090-5c4d-45a3-9972-d4568249eda3/order_processor.js:60:25) |     at dispatch (/tmp/runs/d0e88090-5c4d-45a3-9972-d4568249eda3/__cdx_worker.js:42:10)";

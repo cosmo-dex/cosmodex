@@ -62,6 +62,8 @@ interface ProblemDetails {
   problemType?: string;
   language?: string | null;
   basePoints: number;
+  timeLimitSec?: number;
+  memoryLimitMb?: number;
   totalTestCount?: number;
   debugConfig?: SanitizedDebugConfig | null;
   testCases: { id: string; name?: string; input: string; expected: string; isPublic: boolean }[];
@@ -160,6 +162,7 @@ interface ExecResult {
   compileError?: string;
   timedOut?: boolean;
   execTimeMs?: number;
+  peakMemoryKb?: number;
   cached?: boolean;
   testCases?: DebugCaseItem[];
 }
@@ -173,6 +176,7 @@ interface RunResult {
   compileError?: string;
   timedOut?: boolean;
   execTimeMs?: number;
+  peakMemoryKb?: number;
   cached?: boolean;
   cooldown?: boolean;
   retryAfterSec?: number;
@@ -1394,6 +1398,9 @@ export default function ActiveMatchView({ socket, matchInfo, userId, username, o
                             {activeProblem.debugConfig.bugCount} bugs
                           </span>
                         )}
+                        <span className="text-xs font-mono text-zinc-400 px-2 py-0.5 rounded-md bg-white/[0.03] border border-white/10">
+                          {activeProblem?.timeLimitSec ?? 4}s · {activeProblem?.memoryLimitMb ?? 128}MB
+                        </span>
                       </>
                     ) : (
                       <span className="text-xs text-text-muted font-medium">

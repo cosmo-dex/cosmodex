@@ -580,6 +580,7 @@ func (r *DebugRoom) HandleRun(ctx context.Context, userID, code string) {
 		CompileError: resp.CompileError,
 		TimedOut:     resp.TimedOut,
 		ExecTimeMs:   resp.ExecTimeMs,
+		PeakMemoryKb: resp.PeakMemoryKb,
 		Cached:       resp.Cached,
 		TestCases:    resp.TestCases,
 	})
@@ -772,6 +773,7 @@ func (r *DebugRoom) HandleSubmit(ctx context.Context, userID, code string) {
 		CompileError:   resp.CompileError,
 		TimedOut:       resp.TimedOut,
 		ExecTimeMs:     resp.ExecTimeMs,
+		PeakMemoryKb:   resp.PeakMemoryKb,
 		Cached:         resp.Cached,
 		TestCases:      resp.TestCases,
 	})

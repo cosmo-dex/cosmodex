@@ -1,12 +1,17 @@
 import type { DebugVariantSeed } from './types';
 
-const PY_WORKER = `import json
+const PY_WORKER = `import io
+import json
 import os
 import sys
 import traceback
 
 sys.path.insert(0, os.getcwd())
-_proto = os.fdopen(3, "w", encoding="utf-8", buffering=1)
+_proto_fd = os.dup(3)
+os.close(3)
+_proto = os.fdopen(_proto_fd, "w", encoding="utf-8", buffering=1)
+_stdin = sys.stdin
+sys.stdin = io.StringIO()
 
 import booking_engine as _mod
 
@@ -53,13 +58,14 @@ def _dispatch(action, inp):
 
 
 def _main():
-    for line in sys.stdin:
+    for line in _stdin:
         line = line.strip()
         if not line:
             continue
         req = json.loads(line)
+        req_id = req.get("id", "")
         try:
-            _send({"ok": True, "value": _dispatch(req["action"], req.get("input") or {})})
+            _send({"id": req_id, "ok": True, "value": _dispatch(req["action"], req.get("input") or {})})
         except Exception as exc:
             frames = [f for f in traceback.extract_tb(exc.__traceback__) if "__cdx_worker" not in f.filename]
             if frames:
@@ -73,7 +79,7 @@ def _main():
                 short_err = "\\n".join(formatted)
             else:
                 short_err = f"{type(exc).__name__}: {exc}"
-            _send({"ok": False, "error": short_err})
+            _send({"id": req_id, "ok": False, "error": short_err})
 
 
 if __name__ == "__main__":
@@ -82,10 +88,12 @@ if __name__ == "__main__":
 
 const JS_WORKER = `const fs = require('node:fs');
 const readline = require('node:readline');
+const _writeSync = fs.writeSync.bind(fs);
+const _jsonStringify = JSON.stringify.bind(JSON);
 const mod = require('./booking_engine.js');
 
 function send(obj) {
-  fs.writeSync(3, JSON.stringify(obj) + '\\n');
+  _writeSync(3, _jsonStringify(obj) + '\\n');
 }
 
 function dispatch(action, inp) {
@@ -135,9 +143,11 @@ const iface = readline.createInterface({ input: process.stdin, crlfDelay: Infini
 iface.on('line', (line) => {
   const trimmed = line.trim();
   if (!trimmed) return;
+  let reqId = '';
   try {
     const req = JSON.parse(trimmed);
-    send({ ok: true, value: dispatch(req.action, req.input || {}) });
+    if (typeof req.id === 'string') reqId = req.id;
+    send({ id: reqId, ok: true, value: dispatch(req.action, req.input || {}) });
   } catch (err) {
     const rawLines = err && err.stack ? String(err.stack).split('\\n') : [String(err)];
     const stackLine = rawLines
@@ -145,7 +155,7 @@ iface.on('line', (line) => {
       .slice(0, 6)
       .map((l) => l.replace(/\\/tmp\\/runs\\/[^/\\s):]+\\//g, ''))
       .join('\\n');
-    send({ ok: false, error: stackLine });
+    send({ id: reqId, ok: false, error: stackLine });
   }
 });
 `;
@@ -157,11 +167,29 @@ const CPP_WORKER = `#include "booking_engine.cpp"
 #include <unistd.h>
 
 namespace cdx_worker {
+  static int& protoFd() {
+    static int fd = -1;
+    return fd;
+  }
+
+  static void initProtoFd() {
+    if (protoFd() < 0) {
+      int duped = ::dup(3);
+      if (duped >= 0) {
+        ::close(3);
+        protoFd() = duped;
+      } else {
+        protoFd() = 3;
+      }
+    }
+  }
+
   static void writeReply(const std::string& line) {
+    int fd = protoFd() >= 0 ? protoFd() : 3;
     std::string out = line + "\\n";
     ssize_t off = 0, len = static_cast<ssize_t>(out.size());
     while (off < len) {
-      ssize_t w = ::write(3, out.data() + off, static_cast<std::size_t>(len - off));
+      ssize_t w = ::write(fd, out.data() + off, static_cast<std::size_t>(len - off));
       if (w <= 0) break;
       off += w;
     }
@@ -251,16 +279,18 @@ namespace cdx_worker {
 }
 
 int main() {
+  cdx_worker::initProtoFd();
   std::string line;
   while (std::getline(std::cin, line)) {
     if (line.empty()) continue;
+    std::string reqId = cdx_worker::getString(line, "id");
     try {
       std::string action = cdx_worker::getString(line, "action");
-      cdx_worker::writeReply("{\\"ok\\":true,\\"value\\":" + cdx_worker::dispatch(action, line) + "}");
+      cdx_worker::writeReply("{\\"id\\":\\"" + cdx_worker::escJson(reqId) + "\\",\\"ok\\":true,\\"value\\":" + cdx_worker::dispatch(action, line) + "}");
     } catch (const std::exception& e) {
-      cdx_worker::writeReply("{\\"ok\\":false,\\"error\\":\\"" + cdx_worker::escJson(e.what()) + "\\"}");
+      cdx_worker::writeReply("{\\"id\\":\\"" + cdx_worker::escJson(reqId) + "\\",\\"ok\\":false,\\"error\\":\\"" + cdx_worker::escJson(e.what()) + "\\"}");
     } catch (...) {
-      cdx_worker::writeReply("{\\"ok\\":false,\\"error\\":\\"Unknown exception\\"}");
+      cdx_worker::writeReply("{\\"id\\":\\"" + cdx_worker::escJson(reqId) + "\\",\\"ok\\":false,\\"error\\":\\"Unknown exception\\"}");
     }
   }
   return 0;

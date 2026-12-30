@@ -122,6 +122,7 @@ type RunResultEvent struct {
 	CompileError  string            `json:"compileError,omitempty"`
 	TimedOut      bool              `json:"timedOut"`
 	ExecTimeMs    int64             `json:"execTimeMs"`
+	PeakMemoryKb  int64             `json:"peakMemoryKb,omitempty"`
 	Cached        bool              `json:"cached"`
 	Cooldown      bool              `json:"cooldown,omitempty"`
 	RetryAfterSec int64             `json:"retryAfterSec,omitempty"`
@@ -139,6 +140,7 @@ type SubmissionResultEvent struct {
 	CompileError   string            `json:"compileError,omitempty"`
 	TimedOut       bool              `json:"timedOut"`
 	ExecTimeMs     int64             `json:"execTimeMs"`
+	PeakMemoryKb   int64             `json:"peakMemoryKb,omitempty"`
 	Cached         bool              `json:"cached"`
 	Error          string            `json:"error,omitempty"`
 	TestCases      []DebugCaseResult `json:"testCases,omitempty"`
